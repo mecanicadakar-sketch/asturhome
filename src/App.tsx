@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Check, MessageCircle } from 'lucide-react';
 import { AdminPanel } from './components/AdminPanel';
 import { CalculatorSection } from './components/CalculatorSection';
+import { CatalogBookModal } from './components/CatalogBookModal';
 import { CatalogSection } from './components/CatalogSection';
 import { CategoryStrip } from './components/CategoryStrip';
 import { DistributorContact } from './components/DistributorContact';
@@ -53,6 +54,7 @@ function StorefrontApp() {
 
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [bookOpen, setBookOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const loadLiveCatalog = useCallback(async () => {
@@ -212,7 +214,10 @@ function StorefrontApp() {
       />
 
       <main>
-        <Hero onExploreCatalog={scrollToCatalog} />
+        <Hero
+          onExploreCatalog={scrollToCatalog}
+          onOpenBook={() => setBookOpen(true)}
+        />
 
         <CategoryStrip
           priceTier={priceTier}
@@ -241,12 +246,18 @@ function StorefrontApp() {
         <DistributorContact
           priceTier={priceTier}
           onActivateDistributor={handleActivateDistributor}
+          onOpenBook={() => setBookOpen(true)}
         />
       </main>
 
       <Footer
         onSelectCategory={handleSelectCategory}
         onOpenAdmin={handleOpenAdmin}
+      />
+
+      <CatalogBookModal
+        open={bookOpen}
+        onClose={() => setBookOpen(false)}
       />
 
       <ProductDetailModal

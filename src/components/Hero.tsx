@@ -1,8 +1,9 @@
-import { ArrowRight, Calculator, FileText } from 'lucide-react';
+import { ArrowRight, BookOpen, Calculator } from 'lucide-react';
 import { BRAND_INFO } from '../data/catalog';
 
 interface HeroProps {
   onExploreCatalog: () => void;
+  onOpenBook: () => void;
 }
 
 const VALUE_STRIP = [
@@ -24,7 +25,7 @@ const VALUE_STRIP = [
   },
 ];
 
-export function Hero({ onExploreCatalog }: HeroProps) {
+export function Hero({ onExploreCatalog, onOpenBook }: HeroProps) {
   return (
     <section id="inicio" className="border-b border-marble-line bg-alabaster">
       {/* Full-width brand visual showcase preserving the embossed AsturHome logo */}
@@ -69,15 +70,14 @@ export function Hero({ onExploreCatalog }: HeroProps) {
               <Calculator className="h-4 w-4" />
               <span>Calcular materiales</span>
             </a>
-            <a
-              href={BRAND_INFO.catalogPdfUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={onOpenBook}
               className="inline-flex min-h-[44px] items-center gap-1.5 px-2 py-2 text-sm font-medium text-stone-ink underline decoration-marble-line underline-offset-4 transition-colors hover:text-obsidian hover:decoration-bronze whitespace-nowrap shrink-0"
             >
-              <FileText className="h-4 w-4" />
-              <span>Catálogo PDF</span>
-            </a>
+              <BookOpen className="h-4 w-4" />
+              <span>Ver catálogo PDF</span>
+            </button>
           </div>
         </div>
 

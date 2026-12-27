@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { FileText, Mail, MapPin, MessageCircle, Phone, Truck } from 'lucide-react';
+import { BookOpen, Mail, MapPin, MessageCircle, Phone, Truck } from 'lucide-react';
 import { BRAND_INFO, PriceTier } from '../data/catalog';
 import { buildWhatsAppLink, formatGs } from '../utils/format';
 
 interface DistributorContactProps {
   priceTier: PriceTier;
   onActivateDistributor: () => void;
+  onOpenBook: () => void;
 }
 
 const PRICE_TABLE_ROWS = [
@@ -68,6 +69,7 @@ const PRICE_TABLE_ROWS = [
 export function DistributorContact({
   priceTier,
   onActivateDistributor,
+  onOpenBook,
 }: DistributorContactProps) {
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
@@ -112,15 +114,14 @@ export function DistributorContact({
                     ? 'Viendo lista distribuidor'
                     : 'Ver catálogo como distribuidor'}
                 </button>
-                <a
-                  href={BRAND_INFO.catalogPdfUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
+                  onClick={onOpenBook}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-obsidian/20 bg-white px-5 py-2.5 text-sm font-semibold text-obsidian transition-colors hover:border-bronze hover:text-bronze whitespace-nowrap shrink-0"
                 >
-                  <FileText className="h-4 w-4" />
-                  <span>Descargar catálogo PDF</span>
-                </a>
+                  <BookOpen className="h-4 w-4" />
+                  <span>Ver catálogo PDF</span>
+                </button>
               </div>
             </div>
 
