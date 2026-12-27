@@ -33,7 +33,7 @@ export function Hero({ onExploreCatalog }: HeroProps) {
           src={BRAND_INFO.bannerImage}
           alt="AsturHome — Paneles ripados en madera y revestimiento de mármol blanco"
           referrerPolicy="no-referrer"
-          className="h-auto max-h-[380px] w-full object-cover object-center sm:max-h-[430px]"
+          className="h-auto max-h-[170px] w-full object-cover object-center sm:max-h-[210px] lg:max-h-[240px]"
         />
       </div>
 

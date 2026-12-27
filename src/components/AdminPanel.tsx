@@ -104,13 +104,28 @@ export function AdminPanel({
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code: unknown }).code)
+          : '';
       const msg = err instanceof Error ? err.message : '';
-      if (msg.includes('popup-closed')) {
+      console.error('Auth error:', code || msg);
+      if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed')) {
         setAuthError('Se cerró la ventana de inicio de sesión.');
-      } else if (msg.includes('popup-blocked')) {
+      } else if (code === 'auth/popup-blocked' || msg.includes('popup-blocked')) {
         setAuthError('El navegador bloqueó la ventana emergente. Permití popups para ingresar.');
+      } else if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+        setAuthError(
+          `El dominio "${window.location.hostname}" no está autorizado en Firebase Authentication.`
+        );
+      } else if (code === 'auth/operation-not-allowed') {
+        setAuthError('El inicio de sesión con Google no está habilitado en Firebase Authentication.');
       } else {
-        setAuthError('No se pudo iniciar sesión con Google. Intentá nuevamente.');
+        setAuthError(
+          code
+            ? `No se pudo iniciar sesión con Google (${code}).`
+            : 'No se pudo iniciar sesión con Google. Intentá nuevamente.'
+        );
       }
     } finally {
       setSigningIn(false);
