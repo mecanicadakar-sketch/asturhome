@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Calculator, Check, Plus } from 'lucide-react';
 import { PriceTier, Product } from '../data/catalog';
 import { formatGs, formatNumberEs } from '../utils/format';
@@ -73,6 +73,9 @@ export function CalculatorSection({
   const [wastePct, setWastePct] = useState(10);
   const [selectedProductId, setSelectedProductId] = useState('spc-8003-1');
   const [addedFeedback, setAddedFeedback] = useState(false);
+  const [highlightResult, setHighlightResult] = useState(false);
+  const [calcTick, setCalcTick] = useState(0);
+  const summaryRef = useRef<HTMLDivElement | null>(null);
 
   const productsForCat = useMemo(
     () => products.filter((p) => p.category === category),
@@ -228,9 +231,18 @@ export function CalculatorSection({
       unitPrice,
       suggestedClips: 0,
     };
-  }, [category, activeConfig.mode, width, length, linearMeters, wastePct, activeProduct, priceTier]);
+  }, [category, activeConfig.mode, width, length, linearMeters, wastePct, activeProduct, priceTier, calcTick]);
 
   const clipProduct = products.find((p) => p.id === 'clip-wpc');
+
+  const handleCalculate = () => {
+    setCalcTick((t) => t + 1);
+    setHighlightResult(true);
+    setTimeout(() => setHighlightResult(false), 900);
+    if (window.innerWidth < 1024 && summaryRef.current) {
+      summaryRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
 
   const handleAddCalculated = () => {
     if (!activeProduct || calculation.orderQuantity <= 0) return;
@@ -318,11 +330,14 @@ export function CalculatorSection({
                       </label>
                       <input
                         id="calc-width"
-                        type="number"
-                        step="0.1"
-                        min="0"
+                        type="text"
+                        inputMode="decimal"
                         value={width}
-                        onChange={(e) => setWidth(e.target.value)}
+                        onChange={(e) => setWidth(e.target.value.replace(/[^0-9.,]/g, ''))}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleCalculate();
+                        }}
+                        placeholder="Ej. 4 o 4,5"
                         className="mt-1 h-11 w-full rounded-md border border-marble-line bg-white px-3 text-sm tabular-nums text-obsidian focus:border-bronze focus:outline-none"
                       />
                     </div>
@@ -332,11 +347,14 @@ export function CalculatorSection({
                       </label>
                       <input
                         id="calc-length"
-                        type="number"
-                        step="0.1"
-                        min="0"
+                        type="text"
+                        inputMode="decimal"
                         value={length}
-                        onChange={(e) => setLength(e.target.value)}
+                        onChange={(e) => setLength(e.target.value.replace(/[^0-9.,]/g, ''))}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleCalculate();
+                        }}
+                        placeholder="Ej. 3,5"
                         className="mt-1 h-11 w-full rounded-md border border-marble-line bg-white px-3 text-sm tabular-nums text-obsidian focus:border-bronze focus:outline-none"
                       />
                     </div>
@@ -348,11 +366,14 @@ export function CalculatorSection({
                     </label>
                     <input
                       id="calc-linear"
-                      type="number"
-                      step="0.5"
-                      min="0"
+                      type="text"
+                      inputMode="decimal"
                       value={linearMeters}
-                      onChange={(e) => setLinearMeters(e.target.value)}
+                      onChange={(e) => setLinearMeters(e.target.value.replace(/[^0-9.,]/g, ''))}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleCalculate();
+                      }}
+                      placeholder="Ej. 15"
                       className="mt-1 h-11 w-full max-w-xs rounded-md border border-marble-line bg-white px-3 text-sm tabular-nums text-obsidian focus:border-bronze focus:outline-none"
                     />
                   </div>
@@ -380,11 +401,30 @@ export function CalculatorSection({
                   ))}
                 </div>
               </div>
+
+              <div className="flex flex-wrap items-center gap-3 border-t border-marble-line pt-5">
+                <button
+                  type="button"
+                  onClick={handleCalculate}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-obsidian px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-bronze whitespace-nowrap"
+                >
+                  <Calculator className="h-4 w-4" />
+                  <span>Calcular</span>
+                </button>
+                <span className="text-xs text-stone-muted">
+                  El resultado también se actualiza automáticamente al escribir.
+                </span>
+              </div>
             </div>
           </div>
 
           {/* Live Summary */}
-          <div className="flex flex-col justify-between rounded-xl bg-obsidian p-6 text-white sm:p-8 lg:col-span-5">
+          <div
+            ref={summaryRef}
+            className={`flex flex-col justify-between rounded-xl bg-obsidian p-6 text-white transition-shadow duration-300 sm:p-8 lg:col-span-5 ${
+              highlightResult ? 'ring-4 ring-bronze/70' : ''
+            }`}
+          >
             <div>
               <div className="flex items-center gap-2 text-xs font-medium text-white/70">
                 <Calculator className="h-4 w-4 text-bronze" />
