@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Check, Copy, MessageCircle, Minus, Plus, Trash2, X } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  FileDown,
+  Loader2,
+  MessageCircle,
+  Minus,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { PriceTier } from '../data/catalog';
 import {
   QuoteItem,
@@ -8,6 +18,7 @@ import {
   formatGs,
   getItemUnitPrice,
 } from '../utils/format';
+import { generateQuotePdf } from '../utils/generateQuotePdf';
 
 interface QuoteDrawerProps {
   open: boolean;
@@ -35,6 +46,7 @@ export function QuoteDrawer({
   const [deliveryType, setDeliveryType] = useState<'retiro' | 'envio'>('retiro');
   const [notes, setNotes] = useState('');
   const [copied, setCopied] = useState(false);
+  const [pdfStatus, setPdfStatus] = useState<'idle' | 'loading' | 'done'>('idle');
 
   useEffect(() => {
     if (!open) return;
@@ -70,6 +82,23 @@ export function QuoteDrawer({
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    if (items.length === 0 || pdfStatus === 'loading') return;
+    setPdfStatus('loading');
+    try {
+      await generateQuotePdf(items, priceTier, {
+        name,
+        city,
+        deliveryType,
+        notes,
+      });
+      setPdfStatus('done');
+      setTimeout(() => setPdfStatus('idle'), 2200);
+    } catch {
+      setPdfStatus('idle');
     }
   };
 
@@ -292,6 +321,30 @@ export function QuoteDrawer({
                 <MessageCircle className="h-4 w-4" />
                 <span>Enviar presupuesto por WhatsApp</span>
               </a>
+
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                disabled={pdfStatus === 'loading'}
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-md border border-bronze bg-bronze-soft px-4 py-2 text-xs font-semibold text-obsidian transition-colors hover:bg-bronze hover:text-white disabled:cursor-wait disabled:opacity-70"
+              >
+                {pdfStatus === 'loading' ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Generando PDF...</span>
+                  </>
+                ) : pdfStatus === 'done' ? (
+                  <>
+                    <Check className="h-4 w-4" />
+                    <span>PDF descargado</span>
+                  </>
+                ) : (
+                  <>
+                    <FileDown className="h-4 w-4" />
+                    <span>Descargar resumen en PDF</span>
+                  </>
+                )}
+              </button>
 
               <div className="flex items-center justify-between gap-2">
                 <button
