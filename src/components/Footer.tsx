@@ -98,7 +98,7 @@ export function Footer({ onSelectCategory, onOpenAdmin }: FooterProps) {
             <button
               type="button"
               onClick={onOpenAdmin}
-              className="underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white"
+              className="font-semibold text-white/90 underline decoration-bronze/70 underline-offset-4 transition-colors hover:text-bronze-soft hover:decoration-white"
             >
               Panel administrador
             </button>

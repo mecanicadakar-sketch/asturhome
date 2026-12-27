@@ -208,6 +208,7 @@ function StorefrontApp() {
       <Header
         quoteCount={quoteItems.length}
         onOpenQuote={() => setDrawerOpen(true)}
+        onOpenAdmin={handleOpenAdmin}
       />
 
       <main>

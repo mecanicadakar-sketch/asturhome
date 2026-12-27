@@ -5,17 +5,17 @@ import { BRAND_INFO } from '../data/catalog';
 interface HeaderProps {
   quoteCount: number;
   onOpenQuote: () => void;
+  onOpenAdmin: () => void;
 }
 
 const NAV_LINKS = [
   { href: '#categorias', label: 'Categorías' },
   { href: '#catalogo', label: 'Catálogo' },
   { href: '#calculadora', label: 'Calculadora' },
-  { href: '#distribuidores', label: 'Distribuidores' },
   { href: '#contacto', label: 'Contacto' },
 ];
 
-export function Header({ quoteCount, onOpenQuote }: HeaderProps) {
+export function Header({ quoteCount, onOpenQuote, onOpenAdmin }: HeaderProps) {
   const [bannerVisible, setBannerVisible] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -50,7 +50,7 @@ export function Header({ quoteCount, onOpenQuote }: HeaderProps) {
             {BRAND_INFO.name}
           </a>
 
-          <nav aria-label="Navegación principal" className="hidden items-center gap-7 lg:flex">
+          <nav aria-label="Navegación principal" className="hidden items-center gap-5 md:flex lg:gap-7">
             {NAV_LINKS.map((link) => (
               <a
                 key={link.href}
@@ -60,6 +60,13 @@ export function Header({ quoteCount, onOpenQuote }: HeaderProps) {
                 {link.label}
               </a>
             ))}
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="relative text-sm font-medium text-bronze transition-colors hover:text-obsidian after:absolute after:-bottom-1 after:left-0 after:h-px after:w-0 after:bg-bronze after:transition-all after:duration-200 hover:after:w-full whitespace-nowrap shrink-0"
+            >
+              Admin
+            </button>
           </nav>
 
           <div className="flex items-center gap-3 shrink-0">
@@ -80,7 +87,7 @@ export function Header({ quoteCount, onOpenQuote }: HeaderProps) {
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
               aria-expanded={mobileOpen}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-marble-line text-obsidian transition-colors hover:bg-alabaster lg:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-marble-line text-obsidian transition-colors hover:bg-alabaster md:hidden"
             >
               {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -90,7 +97,7 @@ export function Header({ quoteCount, onOpenQuote }: HeaderProps) {
         {mobileOpen && (
           <nav
             aria-label="Navegación móvil"
-            className="border-t border-marble-line bg-white px-4 py-3 lg:hidden"
+            className="border-t border-marble-line bg-white px-4 py-3 md:hidden"
           >
             <div className="flex flex-col divide-y divide-marble-line/70">
               {NAV_LINKS.map((link) => (
@@ -103,6 +110,16 @@ export function Header({ quoteCount, onOpenQuote }: HeaderProps) {
                   {link.label}
                 </a>
               ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onOpenAdmin();
+                }}
+                className="py-3 text-left text-sm font-semibold text-bronze transition-colors hover:text-obsidian"
+              >
+                Panel administrador
+              </button>
             </div>
           </nav>
         )}
