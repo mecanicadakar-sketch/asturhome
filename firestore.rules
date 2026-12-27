@@ -1,0 +1,235 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ——— Reusable Primitives ———
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in [
+          'mecanicadakar@gmail.com',
+          'asturhomepy@gmail.com'
+        ];
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 80
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'placas-pvc',
+        'pisos-autoadhesivos',
+        'paneles-wpc',
+        'terminaciones-wpc',
+        'accesorios-wpc',
+        'pisos-spc',
+        'zocalo-spc',
+        'wall-sticker'
+      ];
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidOptionalNumber(data, key) {
+      return !(key in data) || (data[key] is number && data[key] >= 0 && data[key] <= 100000000);
+    }
+
+    function isValidOptionalBool(data, key) {
+      return !(key in data) || (data[key] is bool);
+    }
+
+    function isValidImageEntry(entry) {
+      return entry is map
+        && entry.keys().hasAll(['src', 'label'])
+        && entry.keys().hasOnly(['src', 'label'])
+        && entry.src is string && entry.src.size() >= 1 && entry.src.size() <= 600
+        && entry.label is string && entry.label.size() >= 1 && entry.label.size() <= 80;
+    }
+
+    function isValidVariantEntry(entry) {
+      return entry is map
+        && entry.keys().hasAll(['id', 'label', 'publicPrice', 'distributorPrice', 'unitLabel'])
+        && entry.keys().hasOnly(['id', 'label', 'publicPrice', 'distributorPrice', 'unitLabel'])
+        && entry.id is string && entry.id.size() >= 1 && entry.id.size() <= 40
+        && entry.label is string && entry.label.size() >= 1 && entry.label.size() <= 60
+        && entry.publicPrice is number && entry.publicPrice >= 0 && entry.publicPrice <= 100000000
+        && entry.distributorPrice is number && entry.distributorPrice >= 0 && entry.distributorPrice <= 100000000
+        && entry.unitLabel is string && entry.unitLabel.size() >= 1 && entry.unitLabel.size() <= 24;
+    }
+
+    function allowedProductKeys() {
+      return [
+        'id',
+        'code',
+        'name',
+        'category',
+        'categoryLabel',
+        'colorName',
+        'swatchHex',
+        'swatchGradient',
+        'shortDescription',
+        'publicPrice',
+        'distributorPrice',
+        'unitLabel',
+        'measures',
+        'thickness',
+        'coverageLabel',
+        'coverageM2',
+        'lengthM',
+        'boxInfo',
+        'installation',
+        'applications',
+        'images',
+        'variants',
+        'relatedAccessoryId',
+        'featured',
+        'active',
+        'sortOrder',
+        'updatedBy',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function requiredProductKeys() {
+      return [
+        'id',
+        'code',
+        'name',
+        'category',
+        'categoryLabel',
+        'colorName',
+        'swatchHex',
+        'shortDescription',
+        'publicPrice',
+        'distributorPrice',
+        'unitLabel',
+        'measures',
+        'installation',
+        'applications',
+        'images',
+        'active',
+        'updatedBy',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function updatableProductKeys() {
+      return [
+        'code',
+        'name',
+        'category',
+        'categoryLabel',
+        'colorName',
+        'swatchHex',
+        'swatchGradient',
+        'shortDescription',
+        'publicPrice',
+        'distributorPrice',
+        'unitLabel',
+        'measures',
+        'thickness',
+        'coverageLabel',
+        'coverageM2',
+        'lengthM',
+        'boxInfo',
+        'installation',
+        'applications',
+        'images',
+        'variants',
+        'relatedAccessoryId',
+        'featured',
+        'active',
+        'sortOrder',
+        'updatedBy',
+        'updatedAt'
+      ];
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(requiredProductKeys())
+        && data.keys().hasOnly(allowedProductKeys())
+        && isValidId(data.id)
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 40
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidCategory(data.category)
+        && data.categoryLabel is string && data.categoryLabel.size() >= 1 && data.categoryLabel.size() <= 60
+        && data.colorName is string && data.colorName.size() >= 1 && data.colorName.size() <= 80
+        && data.swatchHex is string && data.swatchHex.size() >= 4 && data.swatchHex.size() <= 20
+        && data.swatchHex.matches('^#[0-9a-fA-F]{3,8}$')
+        && isValidOptionalString(data, 'swatchGradient', 240)
+        && data.shortDescription is string && data.shortDescription.size() >= 1 && data.shortDescription.size() <= 400
+        && data.publicPrice is number && data.publicPrice >= 0 && data.publicPrice <= 100000000
+        && data.distributorPrice is number && data.distributorPrice >= 0 && data.distributorPrice <= 100000000
+        && data.unitLabel is string && data.unitLabel.size() >= 1 && data.unitLabel.size() <= 24
+        && data.measures is string && data.measures.size() >= 1 && data.measures.size() <= 80
+        && isValidOptionalString(data, 'thickness', 60)
+        && isValidOptionalString(data, 'coverageLabel', 80)
+        && isValidOptionalNumber(data, 'coverageM2')
+        && isValidOptionalNumber(data, 'lengthM')
+        && isValidOptionalString(data, 'boxInfo', 100)
+        && data.installation is string && data.installation.size() >= 1 && data.installation.size() <= 160
+        && data.applications is string && data.applications.size() >= 1 && data.applications.size() <= 160
+        && data.images is list && data.images.size() >= 1 && data.images.size() <= 8
+        && isValidImageEntry(data.images[0])
+        && (!('variants' in data) || (data.variants is list && data.variants.size() <= 6 && (data.variants.size() == 0 || isValidVariantEntry(data.variants[0]))))
+        && isValidOptionalString(data, 'relatedAccessoryId', 80)
+        && isValidOptionalBool(data, 'featured')
+        && data.active is bool
+        && isValidOptionalNumber(data, 'sortOrder')
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ——— Public Catalog Collection (Admin-Only Writes & Hidden Item Protection) ———
+    match /products/{productId} {
+      // Public visitors can only read active catalog products; verified admins can read all
+      allow get: if isValidId(productId) && (existing().active == true || isVerifiedAdmin());
+      allow list: if existing().active == true || isVerifiedAdmin();
+
+      allow create: if isVerifiedAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().id == productId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(updatableProductKeys());
+
+      allow delete: if isVerifiedAdmin()
+        && isValidId(productId);
+    }
+  }
+}

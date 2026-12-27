@@ -2,13 +2,13 @@ import { Search, X } from 'lucide-react';
 import {
   CATEGORIES,
   CategoryId,
-  PRODUCTS,
   PriceTier,
   Product,
 } from '../data/catalog';
 import { ProductCard } from './ProductCard';
 
 interface CatalogSectionProps {
+  products: Product[];
   activeCategory: CategoryId;
   onCategoryChange: (cat: CategoryId) => void;
   priceTier: PriceTier;
@@ -25,6 +25,7 @@ const FILTER_TABS: { id: CategoryId; label: string }[] = [
 ];
 
 export function CatalogSection({
+  products,
   activeCategory,
   onCategoryChange,
   priceTier,
@@ -36,7 +37,7 @@ export function CatalogSection({
 }: CatalogSectionProps) {
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
-  const filteredProducts = PRODUCTS.filter((p) => {
+  const filteredProducts = products.filter((p) => {
     const matchesCategory = activeCategory === 'todos' || p.category === activeCategory;
     if (!matchesCategory) return false;
     if (!normalizedQuery) return true;

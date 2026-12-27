@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Check, MessageCircle } from 'lucide-react';
+import { AdminPanel } from './components/AdminPanel';
 import { CalculatorSection } from './components/CalculatorSection';
 import { CatalogSection } from './components/CatalogSection';
 import { CategoryStrip } from './components/CategoryStrip';
 import { DistributorContact } from './components/DistributorContact';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
@@ -11,16 +13,23 @@ import { ProductDetailModal } from './components/ProductDetailModal';
 import { QuoteDrawer } from './components/QuoteDrawer';
 import {
   CategoryId,
+  PRODUCTS as DEFAULT_PRODUCTS,
   PriceTier,
   Product,
   ProductVariant,
 } from './data/catalog';
+import { fetchPublicCatalog } from './firebase/catalogService';
 import { QuoteItem, buildWhatsAppLink } from './utils/format';
 
 const STORAGE_QUOTE_KEY = 'asturhome_quote_v1';
 const STORAGE_TIER_KEY = 'asturhome_tier_v1';
 
-export default function App() {
+function StorefrontApp() {
+  const [view, setView] = useState<'store' | 'admin'>(() =>
+    window.location.hash === '#admin' ? 'admin' : 'store'
+  );
+
+  const [catalogProducts, setCatalogProducts] = useState<Product[]>(DEFAULT_PRODUCTS);
   const [activeCategory, setActiveCategory] = useState<CategoryId>('todos');
   const [searchQuery, setSearchQuery] = useState('');
   const [priceTier, setPriceTier] = useState<PriceTier>(() => {
@@ -45,6 +54,29 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const loadLiveCatalog = useCallback(async () => {
+    try {
+      const remoteProducts = await fetchPublicCatalog();
+      if (remoteProducts.length > 0) {
+        setCatalogProducts(remoteProducts);
+      }
+    } catch {
+      // Keep bundled catalog visible if Firestore is empty or offline
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadLiveCatalog();
+  }, [loadLiveCatalog]);
+
+  useEffect(() => {
+    const onHash = () => {
+      if (window.location.hash === '#admin') setView('admin');
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   useEffect(() => {
     try {
@@ -81,6 +113,20 @@ export default function App() {
     scrollToCatalog();
   };
 
+  const handleOpenAdmin = () => {
+    window.location.hash = 'admin';
+    setView('admin');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const handleBackToStore = () => {
+    if (window.location.hash === '#admin') {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    setView('store');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
   const handleAddToQuote = (
     product: Product,
     quantity = 1,
@@ -110,7 +156,7 @@ export default function App() {
           code: product.code,
           name: product.name,
           colorName: product.colorName,
-          image: product.images[0].src,
+          image: product.images[0]?.src || '',
           unitLabel,
           publicPrice: unitPublic,
           distributorPrice: unitDistributor,
@@ -148,12 +194,19 @@ export default function App() {
     showToast('Precios actualizados a lista Distribuidor');
   };
 
-  const totalItemsBadge = quoteItems.length;
+  if (view === 'admin') {
+    return (
+      <AdminPanel
+        onBackToStore={handleBackToStore}
+        onCatalogMutated={() => void loadLiveCatalog()}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white text-obsidian">
       <Header
-        quoteCount={totalItemsBadge}
+        quoteCount={quoteItems.length}
         onOpenQuote={() => setDrawerOpen(true)}
       />
 
@@ -167,6 +220,7 @@ export default function App() {
         />
 
         <CatalogSection
+          products={catalogProducts}
           activeCategory={activeCategory}
           onCategoryChange={setActiveCategory}
           priceTier={priceTier}
@@ -178,6 +232,7 @@ export default function App() {
         />
 
         <CalculatorSection
+          products={catalogProducts}
           priceTier={priceTier}
           onAddToQuote={(product, qty) => handleAddToQuote(product, qty)}
         />
@@ -188,10 +243,14 @@ export default function App() {
         />
       </main>
 
-      <Footer onSelectCategory={handleSelectCategory} />
+      <Footer
+        onSelectCategory={handleSelectCategory}
+        onOpenAdmin={handleOpenAdmin}
+      />
 
       <ProductDetailModal
         product={selectedProduct}
+        allProducts={catalogProducts}
         priceTier={priceTier}
         onClose={() => setSelectedProduct(null)}
         onSwitchProduct={setSelectedProduct}
@@ -245,5 +304,13 @@ export default function App() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <StorefrontApp />
+    </ErrorBoundary>
   );
 }

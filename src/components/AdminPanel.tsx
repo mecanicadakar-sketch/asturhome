@@ -1,0 +1,585 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  User,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
+import {
+  ArrowLeft,
+  Database,
+  Eye,
+  EyeOff,
+  Loader2,
+  LogOut,
+  Pencil,
+  Plus,
+  Search,
+  ShieldAlert,
+  Trash2,
+} from 'lucide-react';
+import { BRAND_INFO, CATEGORIES, CategoryId } from '../data/catalog';
+import {
+  CatalogProduct,
+  deleteProductFromFirestore,
+  fetchAllProductsForAdmin,
+  seedInitialCatalogToFirestore,
+  toggleProductActiveInFirestore,
+} from '../firebase/catalogService';
+import {
+  AUTHORIZED_ADMIN_EMAILS,
+  auth,
+  googleProvider,
+  isAuthorizedAdmin,
+} from '../firebase/config';
+import { formatGs } from '../utils/format';
+import { AdminProductForm } from './AdminProductForm';
+
+interface AdminPanelProps {
+  onBackToStore: () => void;
+  onCatalogMutated: () => void;
+}
+
+export function AdminPanel({
+  onBackToStore,
+  onCatalogMutated,
+}: AdminPanelProps) {
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
+
+  const [products, setProducts] = useState<CatalogProduct[]>([]);
+  const [loadingList, setLoadingList] = useState(false);
+  const [listError, setListError] = useState<string | null>(null);
+
+  const [search, setSearch] = useState('');
+  const [catFilter, setCatFilter] = useState<CategoryId>('todos');
+  const [editingProduct, setEditingProduct] = useState<
+    CatalogProduct | null | undefined
+  >(undefined); // undefined=closed, null=new, object=edit
+  const [confirmDelete, setConfirmDelete] = useState<CatalogProduct | null>(null);
+  const [seeding, setSeeding] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (nextUser) => {
+      setUser(nextUser);
+      setAuthReady(true);
+    });
+    return unsub;
+  }, []);
+
+  const authorized = isAuthorizedAdmin(user);
+
+  const loadProducts = useCallback(async () => {
+    if (!authorized) return;
+    setLoadingList(true);
+    setListError(null);
+    try {
+      const data = await fetchAllProductsForAdmin();
+      setProducts(data);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error al cargar catálogo.';
+      setListError(msg.includes('permission') ? 'Sin permisos para leer todos los productos.' : msg);
+    } finally {
+      setLoadingList(false);
+    }
+  }, [authorized]);
+
+  useEffect(() => {
+    if (authReady && authorized) {
+      void loadProducts();
+    }
+  }, [authReady, authorized, loadProducts]);
+
+  const showNotice = (msg: string) => {
+    setNotice(msg);
+    setTimeout(() => setNotice(null), 2600);
+  };
+
+  const handleSignIn = async () => {
+    setAuthError(null);
+    setSigningIn(true);
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('popup-closed')) {
+        setAuthError('Se cerró la ventana de inicio de sesión.');
+      } else if (msg.includes('popup-blocked')) {
+        setAuthError('El navegador bloqueó la ventana emergente. Permití popups para ingresar.');
+      } else {
+        setAuthError('No se pudo iniciar sesión con Google. Intentá nuevamente.');
+      }
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOut(auth);
+    setProducts([]);
+  };
+
+  const handleSeedCatalog = async () => {
+    setSeeding(true);
+    setListError(null);
+    try {
+      const count = await seedInitialCatalogToFirestore();
+      await loadProducts();
+      onCatalogMutated();
+      showNotice(`Se cargaron ${count} productos del catálogo inicial en Firebase.`);
+    } catch (err) {
+      setListError(err instanceof Error ? err.message : 'No se pudo cargar el catálogo inicial.');
+    } finally {
+      setSeeding(false);
+    }
+  };
+
+  const handleToggleActive = async (prod: CatalogProduct) => {
+    setBusyId(prod.id);
+    try {
+      await toggleProductActiveInFirestore(prod.id, !prod.active);
+      setProducts((prev) =>
+        prev.map((p) => (p.id === prod.id ? { ...p, active: !prod.active } : p))
+      );
+      onCatalogMutated();
+      showNotice(
+        !prod.active
+          ? `${prod.code} ahora está visible en la tienda.`
+          : `${prod.code} quedó oculto de la tienda.`
+      );
+    } catch (err) {
+      setListError(err instanceof Error ? err.message : 'No se pudo actualizar el estado.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!confirmDelete) return;
+    setBusyId(confirmDelete.id);
+    try {
+      await deleteProductFromFirestore(confirmDelete.id);
+      setProducts((prev) => prev.filter((p) => p.id !== confirmDelete.id));
+      onCatalogMutated();
+      showNotice(`Producto ${confirmDelete.code} eliminado.`);
+      setConfirmDelete(null);
+    } catch (err) {
+      setListError(err instanceof Error ? err.message : 'No se pudo eliminar el producto.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const filtered = products.filter((p) => {
+    const matchCat = catFilter === 'todos' || p.category === catFilter;
+    if (!matchCat) return false;
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return [p.code, p.name, p.colorName, p.categoryLabel]
+      .join(' ')
+      .toLowerCase()
+      .includes(q);
+  });
+
+  if (!authReady) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-alabaster">
+        <Loader2 className="h-6 w-6 animate-spin text-bronze" />
+      </div>
+    );
+  }
+
+  // Not signed in
+  if (!user) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-alabaster px-4 py-12">
+        <div className="w-full max-w-md rounded-xl border border-marble-line bg-white p-8 shadow-sm">
+          <p className="font-display text-2xl font-semibold text-obsidian">
+            {BRAND_INFO.name}
+          </p>
+          <h1 className="mt-1 text-lg font-semibold text-obsidian">
+            Panel administrador
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-stone-ink">
+            Ingresá con tu cuenta de Google autorizada para crear, editar precios o actualizar el catálogo en Firebase Firestore.
+          </p>
+          <p className="mt-3 text-xs text-stone-muted">
+            Cuentas habilitadas: {AUTHORIZED_ADMIN_EMAILS[0]} y Asturhomepy@gmail.com
+          </p>
+
+          {authError && (
+            <div className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800">
+              {authError}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={handleSignIn}
+            disabled={signingIn}
+            className="mt-6 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-obsidian px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-bronze disabled:opacity-60"
+          >
+            {signingIn && <Loader2 className="h-4 w-4 animate-spin" />}
+            <span>Ingresar con Google</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onBackToStore}
+            className="mt-3 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-md border border-marble-line bg-white px-4 py-2 text-xs font-medium text-stone-ink transition-colors hover:text-obsidian"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Volver a la tienda</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Signed in but unauthorized email
+  if (!authorized) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-alabaster px-4 py-12">
+        <div className="w-full max-w-md rounded-xl border border-marble-line bg-white p-8 text-center shadow-sm">
+          <ShieldAlert className="mx-auto h-10 w-10 text-red-700" />
+          <h1 className="mt-4 font-display text-2xl font-semibold text-obsidian">
+            Acceso restringido
+          </h1>
+          <p className="mt-2 text-sm text-stone-ink">
+            La cuenta <span className="font-semibold text-obsidian">{user.email}</span> no está autorizada para administrar el catálogo de {BRAND_INFO.name}.
+          </p>
+          <p className="mt-2 text-xs text-stone-muted">
+            Solo las cuentas verificadas mecanicadakar@gmail.com y Asturhomepy@gmail.com tienen acceso.
+          </p>
+
+          <div className="mt-6 flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-obsidian px-5 py-2 text-sm font-semibold text-white hover:bg-bronze"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Cerrar sesión y cambiar de cuenta</span>
+            </button>
+            <button
+              type="button"
+              onClick={onBackToStore}
+              className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-md border border-marble-line px-4 py-2 text-xs font-medium text-stone-ink hover:text-obsidian"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Volver a la tienda</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Authorized Admin Dashboard
+  return (
+    <div className="min-h-screen bg-alabaster text-obsidian">
+      <header className="sticky top-0 z-30 border-b border-marble-line bg-white">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={onBackToStore}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-marble-line px-3 py-1.5 text-xs font-medium text-obsidian transition-colors hover:bg-alabaster shrink-0"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Tienda</span>
+            </button>
+            <span className="font-display text-xl font-semibold text-obsidian truncate">
+              {BRAND_INFO.name}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="hidden text-xs text-stone-muted md:inline truncate max-w-[220px]">
+              {user.email}
+            </span>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-marble-line px-3 py-1.5 text-xs font-semibold text-obsidian transition-colors hover:border-obsidian/40 whitespace-nowrap"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Salir</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <h1 className="font-display text-3xl font-semibold text-obsidian">
+              Administración del catálogo
+            </h1>
+            <p className="mt-1 text-sm text-stone-ink">
+              Editá precios al público y distribuidor, ocultá productos sin stock o cargá nuevos modelos en Firebase Firestore.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {products.length === 0 && !loadingList && (
+              <button
+                type="button"
+                onClick={handleSeedCatalog}
+                disabled={seeding}
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-md border border-bronze bg-bronze-soft px-4 py-2 text-xs font-semibold text-obsidian transition-colors hover:bg-bronze hover:text-white disabled:opacity-60 whitespace-nowrap"
+              >
+                {seeding ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Database className="h-4 w-4" />
+                )}
+                <span>Cargar catálogo inicial (28)</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setEditingProduct(null)}
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-md bg-obsidian px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-bronze whitespace-nowrap"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Nuevo producto</span>
+            </button>
+          </div>
+        </div>
+
+        {notice && (
+          <div className="mt-5 rounded-md border border-bronze/40 bg-bronze-soft px-4 py-3 text-xs font-medium text-obsidian">
+            {notice}
+          </div>
+        )}
+
+        {listError && (
+          <div className="mt-5 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800">
+            {listError}
+          </div>
+        )}
+
+        {/* Filters */}
+        <div className="mt-6 flex flex-col gap-3 rounded-lg border border-marble-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative flex-1 sm:max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-muted" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar código, nombre o color..."
+              className="h-10 w-full rounded-md border border-marble-line bg-alabaster pl-9 pr-3 text-sm text-obsidian focus:border-bronze focus:outline-none"
+            />
+          </div>
+
+          <div className="flex items-center gap-3">
+            <select
+              value={catFilter}
+              onChange={(e) => setCatFilter(e.target.value as CategoryId)}
+              aria-label="Filtrar por categoría"
+              className="h-10 rounded-md border border-marble-line bg-alabaster px-3 text-xs font-medium text-obsidian focus:border-bronze focus:outline-none"
+            >
+              <option value="todos">Todas las categorías</option>
+              {CATEGORIES.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.title}
+                </option>
+              ))}
+            </select>
+            <span className="text-xs tabular-nums text-stone-muted whitespace-nowrap">
+              {filtered.length} de {products.length}
+            </span>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div className="mt-5 overflow-hidden rounded-xl border border-marble-line bg-white">
+          {loadingList ? (
+            <div className="flex items-center justify-center py-16">
+              <Loader2 className="h-6 w-6 animate-spin text-bronze" />
+            </div>
+          ) : products.length === 0 ? (
+            <div className="px-6 py-14 text-center">
+              <Database className="mx-auto h-9 w-9 text-stone-muted" />
+              <h2 className="mt-3 text-base font-semibold text-obsidian">
+                La base de datos Firestore aún está vacía
+              </h2>
+              <p className="mx-auto mt-1 max-w-md text-sm text-stone-ink">
+                La tienda pública sigue mostrando el catálogo base incluido. Hacé clic en «Cargar catálogo inicial (28)» para importarlo a Firebase y editarlo desde acá.
+              </p>
+              <button
+                type="button"
+                onClick={handleSeedCatalog}
+                disabled={seeding}
+                className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-md bg-obsidian px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-bronze disabled:opacity-60"
+              >
+                {seeding && <Loader2 className="h-4 w-4 animate-spin" />}
+                <span>Cargar catálogo inicial (28 productos)</span>
+              </button>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[780px] text-left text-sm">
+                <thead>
+                  <tr className="border-b border-marble-line bg-alabaster text-xs font-semibold text-stone-ink">
+                    <th className="px-4 py-3">Producto</th>
+                    <th className="px-4 py-3">Categoría</th>
+                    <th className="px-4 py-3 text-right">Público c/IVA</th>
+                    <th className="px-4 py-3 text-right">Distrib. c/IVA</th>
+                    <th className="px-4 py-3 text-center">Estado</th>
+                    <th className="px-4 py-3 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-marble-line/70">
+                  {filtered.map((prod) => (
+                    <tr
+                      key={prod.id}
+                      className={`transition-colors hover:bg-alabaster/60 ${
+                        !prod.active ? 'opacity-60' : ''
+                      }`}
+                    >
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={prod.images[0]?.src}
+                            alt={prod.name}
+                            referrerPolicy="no-referrer"
+                            className="h-11 w-11 shrink-0 rounded-md border border-marble-line object-cover bg-alabaster"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-obsidian">
+                              {prod.name}
+                            </p>
+                            <p className="text-xs text-stone-muted">
+                              {prod.code} · {prod.colorName}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-stone-ink">
+                        {prod.categoryLabel}
+                      </td>
+                      <td className="px-4 py-3 text-right text-xs font-semibold tabular-nums text-obsidian">
+                        {formatGs(prod.publicPrice)}
+                        <span className="font-normal text-stone-muted">
+                          {' '}
+                          / {prod.unitLabel}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right text-xs font-semibold tabular-nums text-bronze-dark">
+                        {formatGs(prod.distributorPrice)}
+                        <span className="font-normal text-stone-muted">
+                          {' '}
+                          / {prod.unitLabel}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        <button
+                          type="button"
+                          disabled={busyId === prod.id}
+                          onClick={() => handleToggleActive(prod)}
+                          className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-marble-line bg-white px-2.5 py-1 text-xs font-medium text-obsidian transition-colors hover:border-obsidian/40 disabled:opacity-50"
+                        >
+                          {prod.active ? (
+                            <>
+                              <Eye className="h-3.5 w-3.5 text-bronze-dark" />
+                              <span>Visible</span>
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="h-3.5 w-3.5 text-stone-muted" />
+                              <span>Oculto</span>
+                            </>
+                          )}
+                        </button>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setEditingProduct(prod)}
+                            aria-label={`Editar ${prod.name}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-marble-line bg-white text-obsidian hover:border-bronze hover:text-bronze"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDelete(prod)}
+                            aria-label={`Eliminar ${prod.name}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-marble-line bg-white text-stone-muted hover:border-red-300 hover:text-red-700"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {editingProduct !== undefined && (
+        <AdminProductForm
+          product={editingProduct}
+          onClose={() => setEditingProduct(undefined)}
+          onSaved={() => {
+            setEditingProduct(undefined);
+            void loadProducts();
+            onCatalogMutated();
+            showNotice('Producto guardado correctamente en Firebase.');
+          }}
+        />
+      )}
+
+      {confirmDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/65 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setConfirmDelete(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-base font-semibold text-obsidian">
+              Eliminar producto
+            </h2>
+            <p className="mt-2 text-sm text-stone-ink">
+              ¿Querés eliminar <span className="font-semibold text-obsidian">{confirmDelete.name}</span> ({confirmDelete.code}) de la base de datos? Esta acción no se puede deshacer.
+            </p>
+            <div className="mt-5 flex justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(null)}
+                className="min-h-[38px] rounded-md border border-marble-line px-4 py-1.5 text-xs font-semibold text-obsidian hover:bg-alabaster"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={busyId === confirmDelete.id}
+                onClick={handleConfirmDelete}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md bg-red-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-60"
+              >
+                {busyId === confirmDelete.id && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                )}
+                <span>Eliminar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

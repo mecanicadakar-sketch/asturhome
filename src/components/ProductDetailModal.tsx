@@ -4,13 +4,12 @@ import {
   PriceTier,
   Product,
   ProductVariant,
-  getProductById,
-  getSiblings,
 } from '../data/catalog';
 import { buildWhatsAppLink, formatGs } from '../utils/format';
 
 interface ProductDetailModalProps {
   product: Product | null;
+  allProducts: Product[];
   priceTier: PriceTier;
   onClose: () => void;
   onSwitchProduct: (product: Product) => void;
@@ -19,6 +18,7 @@ interface ProductDetailModalProps {
 
 export function ProductDetailModal({
   product,
+  allProducts,
   priceTier,
   onClose,
   onSwitchProduct,
@@ -51,7 +51,7 @@ export function ProductDetailModal({
 
   if (!product) return null;
 
-  const siblings = getSiblings(product);
+  const siblings = allProducts.filter((p) => p.category === product.category);
   const activeVariant =
     product.variants && product.variants.length > 0
       ? product.variants[selectedVariantIdx] || product.variants[0]
@@ -65,7 +65,7 @@ export function ProductDetailModal({
   const subtotal = activePrice * quantity;
   const activeImage = product.images[selectedImageIdx] || product.images[0];
   const relatedAccessory = product.relatedAccessoryId
-    ? getProductById(product.relatedAccessoryId)
+    ? allProducts.find((p) => p.id === product.relatedAccessoryId)
     : undefined;
 
   const whatsappText = `Hola AsturHome, me interesa consultar por: ${product.name}${

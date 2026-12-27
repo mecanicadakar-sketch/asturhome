@@ -1,14 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Calculator, Check, Plus } from 'lucide-react';
-import {
-  PRODUCTS,
-  PriceTier,
-  Product,
-  getProductById,
-} from '../data/catalog';
+import { PriceTier, Product } from '../data/catalog';
 import { formatGs, formatNumberEs } from '../utils/format';
 
 interface CalculatorSectionProps {
+  products: Product[];
   priceTier: PriceTier;
   onAddToQuote: (product: Product, quantity: number) => void;
 }
@@ -65,7 +61,11 @@ const CALC_OPTIONS: {
   },
 ];
 
-export function CalculatorSection({ priceTier, onAddToQuote }: CalculatorSectionProps) {
+export function CalculatorSection({
+  products,
+  priceTier,
+  onAddToQuote,
+}: CalculatorSectionProps) {
   const [category, setCategory] = useState<CalcCategory>('pisos-spc');
   const [width, setWidth] = useState('4');
   const [length, setLength] = useState('3.5');
@@ -75,8 +75,8 @@ export function CalculatorSection({ priceTier, onAddToQuote }: CalculatorSection
   const [addedFeedback, setAddedFeedback] = useState(false);
 
   const productsForCat = useMemo(
-    () => PRODUCTS.filter((p) => p.category === category),
-    [category]
+    () => products.filter((p) => p.category === category),
+    [products, category]
   );
 
   const activeProduct = useMemo(
@@ -88,12 +88,25 @@ export function CalculatorSection({ priceTier, onAddToQuote }: CalculatorSection
 
   const handleCategoryChange = (next: CalcCategory) => {
     setCategory(next);
-    const first = PRODUCTS.find((p) => p.category === next);
+    const first = products.find((p) => p.category === next);
     if (first) setSelectedProductId(first.id);
     setAddedFeedback(false);
   };
 
   const calculation = useMemo(() => {
+    if (!activeProduct) {
+      return {
+        rawMeasure: 0,
+        withWaste: 0,
+        measureUnit: activeConfig.mode === 'linear' ? 'm lineales' : 'm²',
+        orderQuantity: 0,
+        orderUnitLabel: 'unidades',
+        secondaryNote: '',
+        estimatedTotal: 0,
+        unitPrice: 0,
+        suggestedClips: 0,
+      };
+    }
     const unitPrice =
       priceTier === 'distribuidor'
         ? activeProduct.distributorPrice
@@ -217,14 +230,16 @@ export function CalculatorSection({ priceTier, onAddToQuote }: CalculatorSection
     };
   }, [category, activeConfig.mode, width, length, linearMeters, wastePct, activeProduct, priceTier]);
 
-  const clipProduct = getProductById('clip-wpc');
+  const clipProduct = products.find((p) => p.id === 'clip-wpc');
 
   const handleAddCalculated = () => {
-    if (calculation.orderQuantity <= 0) return;
+    if (!activeProduct || calculation.orderQuantity <= 0) return;
     onAddToQuote(activeProduct, calculation.orderQuantity);
     setAddedFeedback(true);
     setTimeout(() => setAddedFeedback(false), 1800);
   };
+
+  if (!activeProduct) return null;
 
   return (
     <section id="calculadora" className="border-b border-marble-line bg-white py-16 lg:py-20">

@@ -1,0 +1,199 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Producto del catálogo de AsturHome almacenado en Firestore",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identificador único del producto (coincide con el ID del documento)"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Código comercial o SKU del producto"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nombre visible del producto"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "placas-pvc",
+            "pisos-autoadhesivos",
+            "paneles-wpc",
+            "terminaciones-wpc",
+            "accesorios-wpc",
+            "pisos-spc",
+            "zocalo-spc",
+            "wall-sticker"
+          ],
+          "description": "Categoría principal del catálogo"
+        },
+        "categoryLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Etiqueta legible de la categoría"
+        },
+        "colorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Nombre del color o acabado"
+        },
+        "swatchHex": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^#[0-9a-fA-F]{3,8}$",
+          "description": "Color hexadecimal representativo"
+        },
+        "swatchGradient": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Gradiente CSS opcional para representar vetas"
+        },
+        "shortDescription": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Descripción breve del producto"
+        },
+        "publicPrice": {
+          "type": "number",
+          "description": "Precio unitario en guaraníes al público con IVA incluido"
+        },
+        "distributorPrice": {
+          "type": "number",
+          "description": "Precio unitario en guaraníes a distribuidor con IVA incluido"
+        },
+        "unitLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Unidad de venta (pieza, m², tira, rollo)"
+        },
+        "measures": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Medidas principales del producto"
+        },
+        "thickness": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Espesor opcional"
+        },
+        "coverageLabel": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Texto descriptivo del rendimiento"
+        },
+        "coverageM2": {
+          "type": "number",
+          "description": "Rendimiento numérico en m² por unidad o caja"
+        },
+        "lengthM": {
+          "type": "number",
+          "description": "Largo en metros lineales por pieza"
+        },
+        "boxInfo": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Información de presentación por caja"
+        },
+        "installation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Método de instalación"
+        },
+        "applications": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Ambientes y usos recomendados"
+        },
+        "images": {
+          "type": "array",
+          "description": "Lista acotada de imágenes (1 a 8) con src y label"
+        },
+        "variants": {
+          "type": "array",
+          "description": "Lista opcional acotada de variantes (hasta 6)"
+        },
+        "relatedAccessoryId": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "ID opcional del accesorio combinable"
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Indica si se destaca en el catálogo"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Visible en la tienda pública cuando es true"
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Orden numérico de visualización"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID del administrador que creó o actualizó el documento"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de creación en servidor (inmutable)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de última actualización en servidor"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "name",
+        "category",
+        "categoryLabel",
+        "colorName",
+        "swatchHex",
+        "shortDescription",
+        "publicPrice",
+        "distributorPrice",
+        "unitLabel",
+        "measures",
+        "installation",
+        "applications",
+        "images",
+        "active",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": {
+        "$ref": "#/entities/Product"
+      },
+      "description": "Catálogo público de productos de AsturHome editable únicamente por administradores verificados"
+    }
+  }
+}

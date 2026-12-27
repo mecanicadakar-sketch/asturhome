@@ -2,9 +2,10 @@ import { BRAND_INFO, CATEGORIES, CategoryId } from '../data/catalog';
 
 interface FooterProps {
   onSelectCategory: (cat: Exclude<CategoryId, 'todos'>) => void;
+  onOpenAdmin: () => void;
 }
 
-export function Footer({ onSelectCategory }: FooterProps) {
+export function Footer({ onSelectCategory, onOpenAdmin }: FooterProps) {
   return (
     <footer className="border-t border-marble-line bg-obsidian text-white">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
@@ -88,11 +89,20 @@ export function Footer({ onSelectCategory }: FooterProps) {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col justify-between gap-3 border-t border-white/15 pt-6 text-xs text-white/55 sm:flex-row">
+        <div className="mt-10 flex flex-col justify-between gap-3 border-t border-white/15 pt-6 text-xs text-white/55 sm:flex-row sm:items-center">
           <p>
             © {new Date().getFullYear()} {BRAND_INFO.name} · {BRAND_INFO.location}
           </p>
-          <p>Precios expresados en guaraníes (Gs.) con IVA incluido.</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <span>Precios expresados en guaraníes (Gs.) con IVA incluido.</span>
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white"
+            >
+              Panel administrador
+            </button>
+          </div>
         </div>
       </div>
     </footer>
