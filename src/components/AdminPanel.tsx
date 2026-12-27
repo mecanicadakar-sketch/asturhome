@@ -27,7 +27,6 @@ import {
   toggleProductActiveInFirestore,
 } from '../firebase/catalogService';
 import {
-  AUTHORIZED_ADMIN_EMAILS,
   auth,
   googleProvider,
   isAuthorizedAdmin,
@@ -205,10 +204,7 @@ export function AdminPanel({
             Panel administrador
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-stone-ink">
-            Ingresá con tu cuenta de Google autorizada para crear, editar precios o actualizar el catálogo en Firebase Firestore.
-          </p>
-          <p className="mt-3 text-xs text-stone-muted">
-            Cuentas habilitadas: {AUTHORIZED_ADMIN_EMAILS[0]} y Asturhomepy@gmail.com
+            Acceso exclusivo para administradores autorizados.
           </p>
 
           {authError && (
@@ -251,9 +247,6 @@ export function AdminPanel({
           </h1>
           <p className="mt-2 text-sm text-stone-ink">
             La cuenta <span className="font-semibold text-obsidian">{user.email}</span> no está autorizada para administrar el catálogo de {BRAND_INFO.name}.
-          </p>
-          <p className="mt-2 text-xs text-stone-muted">
-            Solo las cuentas verificadas mecanicadakar@gmail.com y Asturhomepy@gmail.com tienen acceso.
           </p>
 
           <div className="mt-6 flex flex-col gap-2.5">
