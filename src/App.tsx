@@ -1,0 +1,249 @@
+import { useEffect, useState } from 'react';
+import { Check, MessageCircle } from 'lucide-react';
+import { CalculatorSection } from './components/CalculatorSection';
+import { CatalogSection } from './components/CatalogSection';
+import { CategoryStrip } from './components/CategoryStrip';
+import { DistributorContact } from './components/DistributorContact';
+import { Footer } from './components/Footer';
+import { Header } from './components/Header';
+import { Hero } from './components/Hero';
+import { ProductDetailModal } from './components/ProductDetailModal';
+import { QuoteDrawer } from './components/QuoteDrawer';
+import {
+  CategoryId,
+  PriceTier,
+  Product,
+  ProductVariant,
+} from './data/catalog';
+import { QuoteItem, buildWhatsAppLink } from './utils/format';
+
+const STORAGE_QUOTE_KEY = 'asturhome_quote_v1';
+const STORAGE_TIER_KEY = 'asturhome_tier_v1';
+
+export default function App() {
+  const [activeCategory, setActiveCategory] = useState<CategoryId>('todos');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [priceTier, setPriceTier] = useState<PriceTier>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_TIER_KEY);
+      return saved === 'distribuidor' ? 'distribuidor' : 'publico';
+    } catch {
+      return 'publico';
+    }
+  });
+  const [quoteItems, setQuoteItems] = useState<QuoteItem[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_QUOTE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_QUOTE_KEY, JSON.stringify(quoteItems));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [quoteItems]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_TIER_KEY, priceTier);
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [priceTier]);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    window.clearTimeout((window as unknown as { __ahToast?: number }).__ahToast);
+    (window as unknown as { __ahToast?: number }).__ahToast = window.setTimeout(() => {
+      setToastMsg(null);
+    }, 2400);
+  };
+
+  const scrollToCatalog = () => {
+    const el = document.getElementById('catalogo');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleSelectCategory = (cat: Exclude<CategoryId, 'todos'>) => {
+    setActiveCategory(cat);
+    setSearchQuery('');
+    scrollToCatalog();
+  };
+
+  const handleAddToQuote = (
+    product: Product,
+    quantity = 1,
+    variant?: ProductVariant
+  ) => {
+    const key = variant ? `${product.id}__${variant.id}` : product.id;
+    const unitPublic = variant ? variant.publicPrice : product.publicPrice;
+    const unitDistributor = variant
+      ? variant.distributorPrice
+      : product.distributorPrice;
+    const unitLabel = variant ? variant.unitLabel : product.unitLabel;
+
+    setQuoteItems((prev) => {
+      const existing = prev.find((i) => i.key === key);
+      if (existing) {
+        return prev.map((i) =>
+          i.key === key ? { ...i, quantity: i.quantity + quantity } : i
+        );
+      }
+      return [
+        ...prev,
+        {
+          key,
+          productId: product.id,
+          variantId: variant?.id,
+          variantLabel: variant?.label,
+          code: product.code,
+          name: product.name,
+          colorName: product.colorName,
+          image: product.images[0].src,
+          unitLabel,
+          publicPrice: unitPublic,
+          distributorPrice: unitDistributor,
+          quantity,
+        },
+      ];
+    });
+
+    showToast(
+      `${quantity} × ${product.name}${variant ? ` (${variant.label})` : ''} agregado`
+    );
+  };
+
+  const handleUpdateQty = (key: string, nextQty: number) => {
+    if (nextQty <= 0) {
+      setQuoteItems((prev) => prev.filter((i) => i.key !== key));
+      return;
+    }
+    setQuoteItems((prev) =>
+      prev.map((i) => (i.key === key ? { ...i, quantity: nextQty } : i))
+    );
+  };
+
+  const handleRemoveItem = (key: string) => {
+    setQuoteItems((prev) => prev.filter((i) => i.key !== key));
+  };
+
+  const handleClearAll = () => {
+    setQuoteItems([]);
+  };
+
+  const handleActivateDistributor = () => {
+    setPriceTier('distribuidor');
+    scrollToCatalog();
+    showToast('Precios actualizados a lista Distribuidor');
+  };
+
+  const totalItemsBadge = quoteItems.length;
+
+  return (
+    <div className="min-h-screen bg-white text-obsidian">
+      <Header
+        quoteCount={totalItemsBadge}
+        onOpenQuote={() => setDrawerOpen(true)}
+      />
+
+      <main>
+        <Hero onExploreCatalog={scrollToCatalog} />
+
+        <CategoryStrip
+          priceTier={priceTier}
+          activeCategory={activeCategory}
+          onSelectCategory={handleSelectCategory}
+        />
+
+        <CatalogSection
+          activeCategory={activeCategory}
+          onCategoryChange={setActiveCategory}
+          priceTier={priceTier}
+          onPriceTierChange={setPriceTier}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onOpenDetail={setSelectedProduct}
+          onQuickAdd={(product) => handleAddToQuote(product, 1)}
+        />
+
+        <CalculatorSection
+          priceTier={priceTier}
+          onAddToQuote={(product, qty) => handleAddToQuote(product, qty)}
+        />
+
+        <DistributorContact
+          priceTier={priceTier}
+          onActivateDistributor={handleActivateDistributor}
+        />
+      </main>
+
+      <Footer onSelectCategory={handleSelectCategory} />
+
+      <ProductDetailModal
+        product={selectedProduct}
+        priceTier={priceTier}
+        onClose={() => setSelectedProduct(null)}
+        onSwitchProduct={setSelectedProduct}
+        onAddToQuote={handleAddToQuote}
+      />
+
+      <QuoteDrawer
+        open={drawerOpen}
+        items={quoteItems}
+        priceTier={priceTier}
+        onPriceTierChange={setPriceTier}
+        onClose={() => setDrawerOpen(false)}
+        onUpdateQty={handleUpdateQty}
+        onRemoveItem={handleRemoveItem}
+        onClearAll={handleClearAll}
+      />
+
+      {/* Compact WhatsApp quick contact button */}
+      <a
+        href={buildWhatsAppLink('Hola AsturHome, quiero consultar por sus productos y precios.')}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Escribir a AsturHome por WhatsApp"
+        className="fixed bottom-5 right-5 z-30 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#1E6B45] text-white shadow-lg transition-transform duration-200 hover:scale-105 hover:bg-[#175536] sm:h-12 sm:w-auto sm:gap-2 sm:px-4"
+      >
+        <MessageCircle className="h-5 w-5 shrink-0" />
+        <span className="hidden text-xs font-semibold sm:inline whitespace-nowrap">
+          WhatsApp
+        </span>
+      </a>
+
+      {/* Inline non-blocking feedback toast */}
+      {toastMsg && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-md bg-obsidian px-4 py-2.5 text-xs font-medium text-white shadow-xl"
+        >
+          <Check className="h-3.5 w-3.5 shrink-0 text-bronze" />
+          <span className="max-w-[260px] truncate sm:max-w-md">{toastMsg}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setToastMsg(null);
+              setDrawerOpen(true);
+            }}
+            className="ml-2 underline decoration-white/40 underline-offset-2 hover:text-bronze-soft whitespace-nowrap"
+          >
+            Ver lista
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,96 @@
+import { ArrowRight, Calculator, FileText } from 'lucide-react';
+import { BRAND_INFO } from '../data/catalog';
+
+interface HeroProps {
+  onExploreCatalog: () => void;
+}
+
+const VALUE_STRIP = [
+  {
+    title: 'Instalación sin obras',
+    detail: 'Pisos click, autoadhesivos, placas PVC y paneles listos para colocar.',
+  },
+  {
+    title: 'Precios con IVA incluido',
+    detail: 'Tarifas claras al público y lista exclusiva para distribuidores.',
+  },
+  {
+    title: 'Envíos a todo el país',
+    detail: 'Despachamos desde Asunción hacia Central e interior de Paraguay.',
+  },
+  {
+    title: 'Stock de líneas combinables',
+    detail: 'Zócalos SPC, terminaciones WPC y clips en los mismos tonos del catálogo.',
+  },
+];
+
+export function Hero({ onExploreCatalog }: HeroProps) {
+  return (
+    <section id="inicio" className="border-b border-marble-line bg-alabaster">
+      {/* Full-width brand visual showcase preserving the embossed AsturHome logo */}
+      <div className="w-full overflow-hidden border-b border-marble-line bg-white">
+        <img
+          src={BRAND_INFO.bannerImage}
+          alt="AsturHome — Paneles ripados en madera y revestimiento de mármol blanco"
+          referrerPolicy="no-referrer"
+          className="h-auto max-h-[380px] w-full object-cover object-center sm:max-h-[430px]"
+        />
+      </div>
+
+      {/* Crisp editorial intro bar */}
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+        <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <p className="text-xs font-medium tracking-wide text-bronze">
+              Asunción, Paraguay · Pisos y revestimientos arquitectónicos
+            </p>
+            <h1 className="mt-3 font-display text-[clamp(2rem,3.8vw,3.35rem)] font-semibold leading-[1.1] tracking-tight text-obsidian">
+              Renová tus espacios sin obras y con acabado premium
+            </h1>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-stone-ink">
+              Descubrí nuestra línea completa de pisos SPC, pisos autoadhesivos, paneles WPC ripado,
+              placas PVC mármol, wall stickers y accesorios de terminación con entrega en todo Paraguay.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 lg:col-span-5 lg:justify-end">
+            <button
+              type="button"
+              onClick={onExploreCatalog}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-obsidian px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-bronze whitespace-nowrap shrink-0"
+            >
+              <span>Ver catálogo completo</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+            <a
+              href="#calculadora"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-obsidian/20 bg-white px-5 py-2.5 text-sm font-semibold text-obsidian transition-colors hover:border-bronze hover:text-bronze whitespace-nowrap shrink-0"
+            >
+              <Calculator className="h-4 w-4" />
+              <span>Calcular materiales</span>
+            </a>
+            <a
+              href={BRAND_INFO.catalogPdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 px-2 py-2 text-sm font-medium text-stone-ink underline decoration-marble-line underline-offset-4 transition-colors hover:text-obsidian hover:decoration-bronze whitespace-nowrap shrink-0"
+            >
+              <FileText className="h-4 w-4" />
+              <span>Catálogo PDF</span>
+            </a>
+          </div>
+        </div>
+
+        {/* 4-column structural value strip below hero */}
+        <div className="mt-10 grid grid-cols-1 gap-6 border-t border-marble-line pt-8 sm:grid-cols-2 lg:grid-cols-4">
+          {VALUE_STRIP.map((item) => (
+            <div key={item.title}>
+              <h2 className="text-sm font-semibold text-obsidian">{item.title}</h2>
+              <p className="mt-1.5 text-xs leading-relaxed text-stone-ink">{item.detail}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

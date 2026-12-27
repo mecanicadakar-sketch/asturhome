@@ -1,0 +1,100 @@
+import { BRAND_INFO, CATEGORIES, CategoryId } from '../data/catalog';
+
+interface FooterProps {
+  onSelectCategory: (cat: Exclude<CategoryId, 'todos'>) => void;
+}
+
+export function Footer({ onSelectCategory }: FooterProps) {
+  return (
+    <footer className="border-t border-marble-line bg-obsidian text-white">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <p className="font-display text-2xl font-semibold tracking-tight text-white">
+              {BRAND_INFO.name}
+            </p>
+            <p className="mt-3 text-xs leading-relaxed text-white/70">
+              {BRAND_INFO.tagline}
+            </p>
+            <p className="mt-3 text-xs text-white/60">
+              {BRAND_INFO.location} · {BRAND_INFO.shipping}
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-xs font-semibold text-white">Productos</h3>
+            <ul className="mt-3 space-y-2 text-xs text-white/70">
+              {CATEGORIES.slice(0, 4).map((cat) => (
+                <li key={cat.id}>
+                  <button
+                    type="button"
+                    onClick={() => onSelectCategory(cat.id)}
+                    className="transition-colors hover:text-white"
+                  >
+                    {cat.title}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="text-xs font-semibold text-white">Más líneas</h3>
+            <ul className="mt-3 space-y-2 text-xs text-white/70">
+              {CATEGORIES.slice(4).map((cat) => (
+                <li key={cat.id}>
+                  <button
+                    type="button"
+                    onClick={() => onSelectCategory(cat.id)}
+                    className="transition-colors hover:text-white"
+                  >
+                    {cat.title}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="text-xs font-semibold text-white">Contacto</h3>
+            <ul className="mt-3 space-y-2 text-xs text-white/70">
+              <li>
+                <a
+                  href={`mailto:${BRAND_INFO.email}`}
+                  className="transition-colors hover:text-white"
+                >
+                  {BRAND_INFO.email}
+                </a>
+              </li>
+              <li className="tabular-nums">
+                <a
+                  href={`tel:${BRAND_INFO.phoneDisplay.replace(/\s+/g, '')}`}
+                  className="transition-colors hover:text-white"
+                >
+                  {BRAND_INFO.phoneDisplay}
+                </a>
+              </li>
+              <li>
+                <a
+                  href={BRAND_INFO.catalogPdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white"
+                >
+                  Descargar catálogo PDF
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-10 flex flex-col justify-between gap-3 border-t border-white/15 pt-6 text-xs text-white/55 sm:flex-row">
+          <p>
+            © {new Date().getFullYear()} {BRAND_INFO.name} · {BRAND_INFO.location}
+          </p>
+          <p>Precios expresados en guaraníes (Gs.) con IVA incluido.</p>
+        </div>
+      </div>
+    </footer>
+  );
+}
