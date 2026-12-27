@@ -186,6 +186,29 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "StoreConfig": {
+      "title": "StoreConfig",
+      "description": "Configuración general de la tienda (porcentaje de IVA vigente)",
+      "type": "object",
+      "properties": {
+        "ivaPercent": {
+          "type": "number",
+          "description": "Porcentaje de IVA aplicable (por defecto 10%)"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID del administrador que actualizó la configuración"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de última actualización en servidor"
+        }
+      },
+      "required": ["ivaPercent", "updatedBy", "updatedAt"]
     }
   },
   "firestore": {
@@ -194,6 +217,12 @@
         "$ref": "#/entities/Product"
       },
       "description": "Catálogo público de productos de AsturHome editable únicamente por administradores verificados"
+    },
+    "/config/{configId}": {
+      "schema": {
+        "$ref": "#/entities/StoreConfig"
+      },
+      "description": "Configuración global de AsturHome (IVA %) legible públicamente y editable solo por administradores verificados"
     }
   }
 }

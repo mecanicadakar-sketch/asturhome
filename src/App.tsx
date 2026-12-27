@@ -19,7 +19,11 @@ import {
   Product,
   ProductVariant,
 } from './data/catalog';
-import { fetchPublicCatalog } from './firebase/catalogService';
+import {
+  DEFAULT_IVA_PERCENT,
+  fetchPublicCatalog,
+  fetchStoreIvaPercent,
+} from './firebase/catalogService';
 import { QuoteItem, buildWhatsAppLink } from './utils/format';
 
 const STORAGE_QUOTE_KEY = 'asturhome_quote_v1';
@@ -31,6 +35,7 @@ function StorefrontApp() {
   );
 
   const [catalogProducts, setCatalogProducts] = useState<Product[]>(DEFAULT_PRODUCTS);
+  const [ivaPercent, setIvaPercent] = useState<number>(DEFAULT_IVA_PERCENT);
   const [activeCategory, setActiveCategory] = useState<CategoryId>('todos');
   const [searchQuery, setSearchQuery] = useState('');
   const [priceTier, setPriceTier] = useState<PriceTier>(() => {
@@ -71,6 +76,20 @@ function StorefrontApp() {
   useEffect(() => {
     void loadLiveCatalog();
   }, [loadLiveCatalog]);
+
+  useEffect(() => {
+    let mounted = true;
+    fetchStoreIvaPercent()
+      .then((val) => {
+        if (mounted) setIvaPercent(val);
+      })
+      .catch(() => {
+        // Keep default 10% IVA if store config is not yet created or offline
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     const onHash = () => {
@@ -199,6 +218,8 @@ function StorefrontApp() {
   if (view === 'admin') {
     return (
       <AdminPanel
+        ivaPercent={ivaPercent}
+        onIvaUpdated={setIvaPercent}
         onBackToStore={handleBackToStore}
         onCatalogMutated={() => void loadLiveCatalog()}
       />
@@ -273,6 +294,7 @@ function StorefrontApp() {
         open={drawerOpen}
         items={quoteItems}
         priceTier={priceTier}
+        ivaPercent={ivaPercent}
         onPriceTierChange={setPriceTier}
         onClose={() => setDrawerOpen(false)}
         onUpdateQty={handleUpdateQty}

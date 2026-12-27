@@ -1,6 +1,12 @@
 import { jsPDF } from 'jspdf';
 import { BRAND_INFO, PriceTier } from '../data/catalog';
-import { QuoteItem, formatGs, getItemUnitPrice } from './format';
+import {
+  QuoteItem,
+  formatGs,
+  formatIvaRate,
+  getItemUnitPrice,
+  getIvaBreakdown,
+} from './format';
 
 export interface QuoteCustomerInfo {
   name: string;
@@ -58,7 +64,8 @@ function loadBannerDataUrl(src: string): Promise<LoadedBanner | null> {
 export async function generateQuotePdf(
   items: QuoteItem[],
   priceTier: PriceTier,
-  customer: QuoteCustomerInfo
+  customer: QuoteCustomerInfo,
+  ivaPercent = 10
 ): Promise<void> {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -155,9 +162,16 @@ export async function generateQuotePdf(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(...COLORS.stoneInk);
-  doc.text('Precios en Gs. con IVA incluido', badgeX + badgeW / 2, cursorY + 8.5, {
-    align: 'center',
-  });
+  doc.text(
+    ivaPercent > 0
+      ? `Precios en Gs. con IVA ${formatIvaRate(ivaPercent)} incluido`
+      : 'Precios en Gs. exentos de IVA',
+    badgeX + badgeW / 2,
+    cursorY + 8.5,
+    {
+      align: 'center',
+    }
+  );
 
   cursorY += 18;
 
@@ -306,21 +320,42 @@ export async function generateQuotePdf(
   const totalBoxW = 92;
   const totalBoxX = pageWidth - marginX - totalBoxW;
 
+  const { ivaAmount } = getIvaBreakdown(grandTotal, ivaPercent);
+  const totalBoxHeight = ivaPercent > 0 ? 22 : 18;
+
   doc.setFillColor(...COLORS.bronzeSoft);
   doc.setDrawColor(...COLORS.bronze);
   doc.setLineWidth(0.45);
-  doc.roundedRect(totalBoxX, cursorY, totalBoxW, 18, 1.5, 1.5, 'FD');
+  doc.roundedRect(totalBoxX, cursorY, totalBoxW, totalBoxHeight, 1.5, 1.5, 'FD');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
+  doc.setFontSize(8.2);
   doc.setTextColor(...COLORS.stoneInk);
-  doc.text('TOTAL ESTIMADO (IVA incluido)', totalBoxX + 5, cursorY + 6.5);
+  doc.text(
+    ivaPercent > 0
+      ? `TOTAL ESTIMADO (IVA ${formatIvaRate(ivaPercent)} incl.)`
+      : 'TOTAL ESTIMADO (sin IVA)',
+    totalBoxX + 5,
+    cursorY + 6.2
+  );
 
   doc.setFontSize(14);
   doc.setTextColor(...COLORS.obsidian);
   doc.text(formatGs(grandTotal), totalBoxX + totalBoxW - 5, cursorY + 13.5, {
     align: 'right',
   });
+
+  if (ivaPercent > 0) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...COLORS.stoneMuted);
+    doc.text(
+      `Liquidación IVA ${formatIvaRate(ivaPercent)} incluido: ${formatGs(ivaAmount)}`,
+      totalBoxX + totalBoxW - 5,
+      cursorY + 18.8,
+      { align: 'right' }
+    );
+  }
 
   // Item count & validity note on the left of total box
   doc.setFont('helvetica', 'normal');

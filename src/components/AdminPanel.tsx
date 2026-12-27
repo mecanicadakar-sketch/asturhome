@@ -13,6 +13,7 @@ import {
   Loader2,
   LogOut,
   Pencil,
+  Percent,
   Plus,
   Search,
   ShieldAlert,
@@ -23,6 +24,7 @@ import {
   CatalogProduct,
   deleteProductFromFirestore,
   fetchAllProductsForAdmin,
+  saveStoreIvaPercent,
   seedInitialCatalogToFirestore,
   toggleProductActiveInFirestore,
 } from '../firebase/catalogService';
@@ -31,15 +33,19 @@ import {
   googleProvider,
   isAuthorizedAdmin,
 } from '../firebase/config';
-import { formatGs } from '../utils/format';
+import { formatGs, formatIvaRate } from '../utils/format';
 import { AdminProductForm } from './AdminProductForm';
 
 interface AdminPanelProps {
+  ivaPercent: number;
+  onIvaUpdated: (nextIva: number) => void;
   onBackToStore: () => void;
   onCatalogMutated: () => void;
 }
 
 export function AdminPanel({
+  ivaPercent,
+  onIvaUpdated,
   onBackToStore,
   onCatalogMutated,
 }: AdminPanelProps) {
@@ -61,6 +67,12 @@ export function AdminPanel({
   const [seeding, setSeeding] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [ivaInput, setIvaInput] = useState<string>(() => String(ivaPercent));
+  const [savingIva, setSavingIva] = useState(false);
+
+  useEffect(() => {
+    setIvaInput(String(ivaPercent));
+  }, [ivaPercent]);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (nextUser) => {
@@ -185,6 +197,29 @@ export function AdminPanel({
       setListError(err instanceof Error ? err.message : 'No se pudo eliminar el producto.');
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const handleSaveIva = async (valueOverride?: number) => {
+    setListError(null);
+    const parsed =
+      valueOverride !== undefined
+        ? valueOverride
+        : Number(ivaInput.trim().replace(',', '.'));
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
+      setListError('Ingresá un porcentaje de IVA válido entre 0 y 100.');
+      return;
+    }
+    setSavingIva(true);
+    try {
+      const saved = await saveStoreIvaPercent(parsed);
+      setIvaInput(String(saved));
+      onIvaUpdated(saved);
+      showNotice(`IVA vigente actualizado a ${formatIvaRate(saved)}.`);
+    } catch (err) {
+      setListError(err instanceof Error ? err.message : 'No se pudo guardar el IVA.');
+    } finally {
+      setSavingIva(false);
     }
   };
 
@@ -372,8 +407,81 @@ export function AdminPanel({
           </div>
         )}
 
-        {/* Filters */}
+        {/* Global IVA Configuration */}
         <div className="mt-6 flex flex-col gap-3 rounded-lg border border-marble-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-bronze/30 bg-bronze-soft text-obsidian">
+              <Percent className="h-4 w-4 text-bronze-dark" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-obsidian">
+                IVA vigente:{' '}
+                <span className="tabular-nums text-bronze-dark">
+                  {formatIvaRate(ivaPercent)}
+                </span>
+              </p>
+              <p className="text-xs text-stone-muted">
+                Se usa para calcular el desglose en presupuestos, PDF y asistente de precios al cargar productos.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {[10, 5, 0].map((preset) => {
+              const activePreset = Number(ivaInput.replace(',', '.')) === preset;
+              return (
+                <button
+                  key={preset}
+                  type="button"
+                  disabled={savingIva}
+                  onClick={() => {
+                    setIvaInput(String(preset));
+                    void handleSaveIva(preset);
+                  }}
+                  className={`min-h-[36px] rounded-md border px-3 text-xs font-semibold tabular-nums transition-colors disabled:opacity-50 ${
+                    activePreset && ivaPercent === preset
+                      ? 'border-obsidian bg-obsidian text-white'
+                      : 'border-marble-line bg-alabaster text-obsidian hover:border-bronze'
+                  }`}
+                >
+                  {preset}%
+                </button>
+              );
+            })}
+
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                inputMode="decimal"
+                aria-label="Porcentaje de IVA personalizado"
+                value={ivaInput}
+                onChange={(e) => setIvaInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    void handleSaveIva();
+                  }
+                }}
+                placeholder="10"
+                className="h-9 w-16 rounded-md border border-marble-line bg-alabaster px-2.5 text-center text-xs font-semibold tabular-nums text-obsidian focus:border-bronze focus:outline-none"
+              />
+              <span className="text-xs font-medium text-stone-muted">%</span>
+            </div>
+
+            <button
+              type="button"
+              disabled={savingIva}
+              onClick={() => void handleSaveIva()}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-obsidian px-3.5 text-xs font-semibold text-white transition-colors hover:bg-bronze disabled:opacity-60 whitespace-nowrap"
+            >
+              {savingIva && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              <span>Guardar IVA</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="mt-4 flex flex-col gap-3 rounded-lg border border-marble-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1 sm:max-w-sm">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-muted" />
             <input
@@ -437,8 +545,12 @@ export function AdminPanel({
                   <tr className="border-b border-marble-line bg-alabaster text-xs font-semibold text-stone-ink">
                     <th className="px-4 py-3">Producto</th>
                     <th className="px-4 py-3">Categoría</th>
-                    <th className="px-4 py-3 text-right">Público c/IVA</th>
-                    <th className="px-4 py-3 text-right">Distrib. c/IVA</th>
+                    <th className="px-4 py-3 text-right">
+                      Público {ivaPercent > 0 ? `(IVA ${formatIvaRate(ivaPercent)})` : '(sin IVA)'}
+                    </th>
+                    <th className="px-4 py-3 text-right">
+                      Distrib. {ivaPercent > 0 ? `(IVA ${formatIvaRate(ivaPercent)})` : '(sin IVA)'}
+                    </th>
                     <th className="px-4 py-3 text-center">Estado</th>
                     <th className="px-4 py-3 text-right">Acciones</th>
                   </tr>
@@ -538,6 +650,7 @@ export function AdminPanel({
       {editingProduct !== undefined && (
         <AdminProductForm
           product={editingProduct}
+          ivaPercent={ivaPercent}
           onClose={() => setEditingProduct(undefined)}
           onSaved={() => {
             setEditingProduct(undefined);

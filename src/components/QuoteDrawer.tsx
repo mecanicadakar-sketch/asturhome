@@ -16,7 +16,9 @@ import {
   buildQuoteMessage,
   buildWhatsAppLink,
   formatGs,
+  formatIvaRate,
   getItemUnitPrice,
+  getIvaBreakdown,
 } from '../utils/format';
 import { generateQuotePdf } from '../utils/generateQuotePdf';
 
@@ -24,6 +26,7 @@ interface QuoteDrawerProps {
   open: boolean;
   items: QuoteItem[];
   priceTier: PriceTier;
+  ivaPercent?: number;
   onPriceTierChange: (tier: PriceTier) => void;
   onClose: () => void;
   onUpdateQty: (key: string, nextQty: number) => void;
@@ -35,6 +38,7 @@ export function QuoteDrawer({
   open,
   items,
   priceTier,
+  ivaPercent = 10,
   onPriceTierChange,
   onClose,
   onUpdateQty,
@@ -67,13 +71,19 @@ export function QuoteDrawer({
     (acc, item) => acc + getItemUnitPrice(item, priceTier) * item.quantity,
     0
   );
+  const { ivaAmount } = getIvaBreakdown(subtotal, ivaPercent);
 
-  const quoteMessage = buildQuoteMessage(items, priceTier, {
-    name,
-    city,
-    deliveryType,
-    notes,
-  });
+  const quoteMessage = buildQuoteMessage(
+    items,
+    priceTier,
+    {
+      name,
+      city,
+      deliveryType,
+      notes,
+    },
+    ivaPercent
+  );
 
   const handleCopy = async () => {
     try {
@@ -89,12 +99,17 @@ export function QuoteDrawer({
     if (items.length === 0 || pdfStatus === 'loading') return;
     setPdfStatus('loading');
     try {
-      await generateQuotePdf(items, priceTier, {
-        name,
-        city,
-        deliveryType,
-        notes,
-      });
+      await generateQuotePdf(
+        items,
+        priceTier,
+        {
+          name,
+          city,
+          deliveryType,
+          notes,
+        },
+        ivaPercent
+      );
       setPdfStatus('done');
       setTimeout(() => setPdfStatus('idle'), 2200);
     } catch {
@@ -118,7 +133,11 @@ export function QuoteDrawer({
         <div className="flex items-center justify-between border-b border-marble-line px-6 py-4">
           <div>
             <h2 className="font-display text-xl font-semibold text-obsidian">Tu presupuesto</h2>
-            <p className="text-xs text-stone-muted">Precios en guaraníes con IVA incluido</p>
+            <p className="text-xs text-stone-muted">
+              {ivaPercent > 0
+                ? `Precios en guaraníes con IVA ${formatIvaRate(ivaPercent)} incluido`
+                : 'Precios en guaraníes exentos de IVA'}
+            </p>
           </div>
           <button
             type="button"
@@ -305,11 +324,20 @@ export function QuoteDrawer({
         {items.length > 0 && (
           <div className="border-t border-marble-line bg-alabaster px-6 py-4">
             <div className="flex items-baseline justify-between">
-              <span className="text-xs font-medium text-stone-ink">Total estimado con IVA</span>
+              <span className="text-xs font-medium text-stone-ink">
+                {ivaPercent > 0
+                  ? `Total estimado (IVA ${formatIvaRate(ivaPercent)} incl.)`
+                  : 'Total estimado (sin IVA)'}
+              </span>
               <span className="text-xl font-semibold tabular-nums text-obsidian">
                 {formatGs(subtotal)}
               </span>
             </div>
+            {ivaPercent > 0 && (
+              <p className="mt-0.5 text-right text-[11px] tabular-nums text-stone-muted">
+                IVA {formatIvaRate(ivaPercent)} incl.: {formatGs(ivaAmount)}
+              </p>
+            )}
 
             <div className="mt-3 flex flex-col gap-2">
               <a

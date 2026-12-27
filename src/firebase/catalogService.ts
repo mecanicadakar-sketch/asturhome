@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   limit,
   query,
@@ -22,6 +23,9 @@ import {
 import { OperationType, auth, db, handleFirestoreError } from './config';
 
 export const PRODUCTS_COLLECTION = 'products';
+export const CONFIG_COLLECTION = 'config';
+export const STORE_CONFIG_DOC_ID = 'store';
+export const DEFAULT_IVA_PERCENT = 10;
 
 const ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
 const HEX_PATTERN = /^#[0-9a-fA-F]{3,8}$/;
@@ -247,6 +251,41 @@ export async function fetchAllProductsForAdmin(): Promise<CatalogProduct[]> {
     return sortProducts(snap.docs.map((d) => mapSnapshotDoc(d.data(), d.id)));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, PRODUCTS_COLLECTION);
+  }
+}
+
+export async function fetchStoreIvaPercent(): Promise<number> {
+  const path = `${CONFIG_COLLECTION}/${STORE_CONFIG_DOC_ID}`;
+  try {
+    const snap = await getDoc(doc(db, CONFIG_COLLECTION, STORE_CONFIG_DOC_ID));
+    if (!snap.exists()) return DEFAULT_IVA_PERCENT;
+    const raw = snap.data().ivaPercent;
+    if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 && raw <= 100) {
+      return raw;
+    }
+    return DEFAULT_IVA_PERCENT;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function saveStoreIvaPercent(ivaPercent: number): Promise<number> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error('No autorizado');
+  const safeVal = Math.max(0, Math.min(100, Number(ivaPercent)));
+  if (!Number.isFinite(safeVal)) {
+    throw new Error('Ingresá un porcentaje de IVA válido (0 a 100).');
+  }
+  const path = `${CONFIG_COLLECTION}/${STORE_CONFIG_DOC_ID}`;
+  try {
+    await setDoc(doc(db, CONFIG_COLLECTION, STORE_CONFIG_DOC_ID), {
+      ivaPercent: safeVal,
+      updatedBy: uid,
+      updatedAt: serverTimestamp(),
+    });
+    return safeVal;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 

@@ -12,15 +12,18 @@ import {
   saveProductToFirestore,
   slugifyProductId,
 } from '../firebase/catalogService';
+import { formatGs, formatIvaRate, getIvaBreakdown } from '../utils/format';
 
 interface AdminProductFormProps {
   product: CatalogProduct | null; // null = create new
+  ivaPercent: number;
   onClose: () => void;
   onSaved: () => void;
 }
 
 export function AdminProductForm({
   product,
+  ivaPercent,
   onClose,
   onSaved,
 }: AdminProductFormProps) {
@@ -330,9 +333,26 @@ export function AdminProductForm({
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-obsidian">
-                Precio público (Gs. c/IVA) *
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-obsidian">
+                  Precio público (Gs. {ivaPercent > 0 ? `IVA ${formatIvaRate(ivaPercent)} incl.` : 'sin IVA'}) *
+                </label>
+                {ivaPercent > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const val = Number(publicPrice);
+                      if (Number.isFinite(val) && val > 0) {
+                        setPublicPrice(String(Math.round(val * (1 + ivaPercent / 100))));
+                      }
+                    }}
+                    title="Sumar IVA al monto ingresado"
+                    className="rounded border border-bronze/40 bg-bronze-soft px-2 py-0.5 text-[11px] font-semibold text-obsidian transition-colors hover:bg-bronze hover:text-white whitespace-nowrap"
+                  >
+                    +{formatIvaRate(ivaPercent)} IVA
+                  </button>
+                )}
+              </div>
               <input
                 required
                 type="number"
@@ -343,12 +363,41 @@ export function AdminProductForm({
                 placeholder="179000"
                 className="mt-1 h-10 w-full rounded-md border border-marble-line px-3 text-sm tabular-nums text-obsidian focus:border-bronze focus:outline-none"
               />
+              {(() => {
+                const val = Number(publicPrice);
+                if (!publicPrice.trim() || !Number.isFinite(val) || val <= 0 || ivaPercent <= 0) {
+                  return null;
+                }
+                const { baseSinIva, ivaAmount } = getIvaBreakdown(val, ivaPercent);
+                return (
+                  <p className="mt-1 text-[11px] tabular-nums text-stone-muted">
+                    Sin IVA: {formatGs(baseSinIva)} · IVA {formatIvaRate(ivaPercent)} incl.: {formatGs(ivaAmount)}
+                  </p>
+                );
+              })()}
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-obsidian">
-                Precio distribuidor (Gs. c/IVA) *
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-obsidian">
+                  Precio distribuidor (Gs. {ivaPercent > 0 ? `IVA ${formatIvaRate(ivaPercent)} incl.` : 'sin IVA'}) *
+                </label>
+                {ivaPercent > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const val = Number(distributorPrice);
+                      if (Number.isFinite(val) && val > 0) {
+                        setDistributorPrice(String(Math.round(val * (1 + ivaPercent / 100))));
+                      }
+                    }}
+                    title="Sumar IVA al monto ingresado"
+                    className="rounded border border-bronze/40 bg-bronze-soft px-2 py-0.5 text-[11px] font-semibold text-obsidian transition-colors hover:bg-bronze hover:text-white whitespace-nowrap"
+                  >
+                    +{formatIvaRate(ivaPercent)} IVA
+                  </button>
+                )}
+              </div>
               <input
                 required
                 type="number"
@@ -359,6 +408,18 @@ export function AdminProductForm({
                 placeholder="125000"
                 className="mt-1 h-10 w-full rounded-md border border-marble-line px-3 text-sm tabular-nums text-obsidian focus:border-bronze focus:outline-none"
               />
+              {(() => {
+                const val = Number(distributorPrice);
+                if (!distributorPrice.trim() || !Number.isFinite(val) || val <= 0 || ivaPercent <= 0) {
+                  return null;
+                }
+                const { baseSinIva, ivaAmount } = getIvaBreakdown(val, ivaPercent);
+                return (
+                  <p className="mt-1 text-[11px] tabular-nums text-stone-muted">
+                    Sin IVA: {formatGs(baseSinIva)} · IVA {formatIvaRate(ivaPercent)} incl.: {formatGs(ivaAmount)}
+                  </p>
+                );
+              })()}
             </div>
 
             <div>

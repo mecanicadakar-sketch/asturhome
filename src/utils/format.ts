@@ -31,6 +31,24 @@ export function getItemUnitPrice(item: QuoteItem, tier: PriceTier): number {
   return tier === 'distribuidor' ? item.distributorPrice : item.publicPrice;
 }
 
+export function formatIvaRate(ivaPercent: number): string {
+  const safe = Number.isFinite(ivaPercent) && ivaPercent >= 0 ? ivaPercent : 0;
+  return `${safe.toLocaleString('es-PY', { maximumFractionDigits: 2 })}%`;
+}
+
+export function getIvaBreakdown(
+  totalWithIva: number,
+  ivaPercent: number
+): { baseSinIva: number; ivaAmount: number; rate: number } {
+  const total = Number.isFinite(totalWithIva) && totalWithIva > 0 ? Math.round(totalWithIva) : 0;
+  const rate = Number.isFinite(ivaPercent) && ivaPercent > 0 ? ivaPercent : 0;
+  if (rate === 0 || total === 0) {
+    return { baseSinIva: total, ivaAmount: 0, rate: 0 };
+  }
+  const baseSinIva = Math.round(total / (1 + rate / 100));
+  return { baseSinIva, ivaAmount: total - baseSinIva, rate };
+}
+
 export function buildWhatsAppLink(message: string): string {
   return `https://wa.me/${BRAND_INFO.whatsappNumber}?text=${encodeURIComponent(message)}`;
 }
@@ -43,11 +61,13 @@ export function buildQuoteMessage(
     city: string;
     deliveryType: 'retiro' | 'envio';
     notes: string;
-  }
+  },
+  ivaPercent = 10
 ): string {
   const tierLabel = tier === 'distribuidor' ? 'Distribuidor' : 'Público';
+  const ivaText = ivaPercent > 0 ? `IVA ${formatIvaRate(ivaPercent)} incluido` : 'exento de IVA';
   const lines: string[] = [
-    `Hola AsturHome, quiero solicitar presupuesto (Lista ${tierLabel}, precios con IVA):`,
+    `Hola AsturHome, quiero solicitar presupuesto (Lista ${tierLabel}, precios con ${ivaText}):`,
     '',
   ];
 
@@ -63,7 +83,15 @@ export function buildQuoteMessage(
   });
 
   lines.push('');
-  lines.push(`Total estimado con IVA: ${formatGs(total)}`);
+  lines.push(
+    ivaPercent > 0
+      ? `Total estimado (IVA ${formatIvaRate(ivaPercent)} incl.): ${formatGs(total)}`
+      : `Total estimado (sin IVA): ${formatGs(total)}`
+  );
+  if (ivaPercent > 0) {
+    const { ivaAmount } = getIvaBreakdown(total, ivaPercent);
+    lines.push(`Liquidación IVA ${formatIvaRate(ivaPercent)} incluido: ${formatGs(ivaAmount)}`);
+  }
 
   if (customer.name.trim()) lines.push(`Nombre: ${customer.name.trim()}`);
   if (customer.city.trim()) lines.push(`Ciudad / Barrio: ${customer.city.trim()}`);

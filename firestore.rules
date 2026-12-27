@@ -207,6 +207,14 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidStoreConfig(data) {
+      return data.keys().hasAll(['ivaPercent', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['ivaPercent', 'updatedBy', 'updatedAt'])
+        && data.ivaPercent is number && data.ivaPercent >= 0 && data.ivaPercent <= 100
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
     // ——— Public Catalog Collection (Admin-Only Writes & Hidden Item Protection) ———
     match /products/{productId} {
       // Public visitors can only read active catalog products; verified admins can read all
@@ -230,6 +238,19 @@ service cloud.firestore {
 
       allow delete: if isVerifiedAdmin()
         && isValidId(productId);
+    }
+
+    // ——— Store Configuration (IVA %) ———
+    match /config/{configId} {
+      allow get: if configId == 'store';
+      allow list: if false;
+
+      allow create, update: if isVerifiedAdmin()
+        && configId == 'store'
+        && isValidStoreConfig(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
     }
   }
 }
