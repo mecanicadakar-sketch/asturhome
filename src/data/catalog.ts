@@ -74,7 +74,7 @@ export const BRAND_INFO = {
   email: 'Asturhomepy@gmail.com',
   phoneDisplay: '+595 974 527280',
   whatsappNumber: '595974527280',
-  bannerImage: '/assets/aistudio/banner_01c183cf.jpg',
+  bannerImage: '/assets/aistudio/banner-asturhome_a15c35bf.png',
   catalogPdfUrl: '/assets/aistudio/Asturhome-catalogo_f6ed63b0.pdf',
 };
 
