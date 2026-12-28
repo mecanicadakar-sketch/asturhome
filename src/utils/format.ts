@@ -57,7 +57,10 @@ export function buildQuoteMessage(
   items: QuoteItem[],
   tier: PriceTier,
   customer: {
+    clientCode?: string;
     name: string;
+    rucOrCi?: string;
+    phone?: string;
     city: string;
     deliveryType: 'retiro' | 'envio';
     notes: string;
@@ -93,7 +96,10 @@ export function buildQuoteMessage(
     lines.push(`Liquidación IVA ${formatIvaRate(ivaPercent)} incluido: ${formatGs(ivaAmount)}`);
   }
 
+  if (customer.clientCode?.trim()) lines.push(`Código de cliente: ${customer.clientCode.trim().toUpperCase()}`);
   if (customer.name.trim()) lines.push(`Nombre: ${customer.name.trim()}`);
+  if (customer.rucOrCi?.trim()) lines.push(`RUC / CI: ${customer.rucOrCi.trim()}`);
+  if (customer.phone?.trim()) lines.push(`Teléfono: ${customer.phone.trim()}`);
   if (customer.city.trim()) lines.push(`Ciudad / Barrio: ${customer.city.trim()}`);
   lines.push(
     `Entrega: ${customer.deliveryType === 'envio' ? 'Envío al interior / domicilio' : 'Retiro en Asunción'}`

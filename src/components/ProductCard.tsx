@@ -28,6 +28,9 @@ export function ProductCard({
         )
       )
     : activePrice;
+  const hasStock = typeof product.stock === 'number';
+  const isOutOfStock = hasStock && product.stock! <= 0;
+  const isLowStock = hasStock && product.stock! > 0 && product.stock! <= 5;
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-lg border border-marble-line bg-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:shadow-obsidian/5">
@@ -99,6 +102,17 @@ export function ProductCard({
                 {priceTier === 'distribuidor' ? 'Público: ' : 'Distrib.: '}
                 {formatGs(altPrice)}
               </p>
+              {isOutOfStock && (
+                <p className="mt-1 text-[11px] font-semibold text-red-700">
+                  Sin stock
+                </p>
+              )}
+              {isLowStock && (
+                <p className="mt-1 text-[11px] font-medium tabular-nums text-bronze-dark">
+                  Últimas {product.stock} {product.unitLabel}
+                  {product.stock === 1 ? '' : 's'}
+                </p>
+              )}
             </div>
 
             {hasVariants ? (
@@ -108,6 +122,14 @@ export function ProductCard({
                 className="inline-flex min-h-[40px] items-center rounded-md border border-obsidian/20 px-3.5 py-2 text-xs font-semibold text-obsidian transition-colors hover:border-bronze hover:bg-bronze hover:text-white whitespace-nowrap shrink-0"
               >
                 Elegir medida
+              </button>
+            ) : isOutOfStock ? (
+              <button
+                type="button"
+                onClick={() => onOpenDetail(product)}
+                className="inline-flex min-h-[40px] items-center rounded-md border border-marble-line bg-alabaster px-3.5 py-2 text-xs font-semibold text-stone-muted transition-colors hover:border-obsidian/40 hover:text-obsidian whitespace-nowrap shrink-0"
+              >
+                Consultar
               </button>
             ) : (
               <button

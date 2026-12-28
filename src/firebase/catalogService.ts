@@ -2,6 +2,7 @@ import {
   Timestamp,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -178,6 +179,9 @@ export function buildFirestorePayload(
   if (typeof input.sortOrder === 'number' && Number.isFinite(input.sortOrder) && input.sortOrder >= 0) {
     payload.sortOrder = clampNumber(input.sortOrder);
   }
+  if (typeof input.stock === 'number' && Number.isFinite(input.stock) && input.stock >= 0) {
+    payload.stock = Math.round(clampNumber(input.stock));
+  }
 
   const cleanVariants = sanitizeVariants(input.variants);
   if (cleanVariants) {
@@ -216,6 +220,7 @@ function mapSnapshotDoc(data: Record<string, unknown>, docId: string): CatalogPr
     featured: Boolean(data.featured),
     active: data.active !== false,
     sortOrder: typeof data.sortOrder === 'number' ? data.sortOrder : 999,
+    stock: typeof data.stock === 'number' && Number.isFinite(data.stock) ? data.stock : undefined,
     updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : undefined,
     createdAt: data.createdAt instanceof Timestamp ? data.createdAt : null,
     updatedAt: data.updatedAt instanceof Timestamp ? data.updatedAt : null,
@@ -306,6 +311,9 @@ export async function saveProductToFirestore(
       const updatePayload = { ...payload };
       delete updatePayload.id;
       delete updatePayload.createdAt;
+      if (input.stock === undefined) {
+        updatePayload.stock = deleteField();
+      }
       await updateDoc(ref, updatePayload);
     }
     return safeId;
@@ -330,6 +338,29 @@ export async function toggleProductActiveInFirestore(
       updatedBy: uid,
       updatedAt: serverTimestamp(),
     });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function updateProductStockInFirestore(
+  productId: string,
+  nextStock: number
+): Promise<number> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error('No autorizado');
+  const safeStock = Math.max(0, Math.min(100000000, Math.round(Number(nextStock))));
+  if (!Number.isFinite(safeStock)) {
+    throw new Error('Ingresá una cantidad de stock válida.');
+  }
+  const path = `${PRODUCTS_COLLECTION}/${productId}`;
+  try {
+    await updateDoc(doc(db, PRODUCTS_COLLECTION, productId), {
+      stock: safeStock,
+      updatedBy: uid,
+      updatedAt: serverTimestamp(),
+    });
+    return safeStock;
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }

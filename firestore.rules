@@ -109,6 +109,7 @@ service cloud.firestore {
         'featured',
         'active',
         'sortOrder',
+        'stock',
         'updatedBy',
         'createdAt',
         'updatedAt'
@@ -166,6 +167,7 @@ service cloud.firestore {
         'featured',
         'active',
         'sortOrder',
+        'stock',
         'updatedBy',
         'updatedAt'
       ];
@@ -202,6 +204,7 @@ service cloud.firestore {
         && isValidOptionalBool(data, 'featured')
         && data.active is bool
         && isValidOptionalNumber(data, 'sortOrder')
+        && isValidOptionalNumber(data, 'stock')
         && data.updatedBy is string && data.updatedBy == request.auth.uid
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -212,6 +215,180 @@ service cloud.firestore {
         && data.keys().hasOnly(['ivaPercent', 'updatedBy', 'updatedAt'])
         && data.ivaPercent is number && data.ivaPercent >= 0 && data.ivaPercent <= 100
         && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    // ——— Private Clients Helpers (Admin-Only PII) ———
+    function isValidClientType(t) {
+      return t in ['particular', 'distribuidor', 'arquitecto', 'empresa'];
+    }
+
+    function allowedClientKeys() {
+      return [
+        'id',
+        'code',
+        'name',
+        'clientType',
+        'rucOrCi',
+        'phone',
+        'email',
+        'city',
+        'department',
+        'address',
+        'notes',
+        'updatedBy',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function requiredClientKeys() {
+      return [
+        'id',
+        'code',
+        'name',
+        'clientType',
+        'updatedBy',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function updatableClientKeys() {
+      return [
+        'code',
+        'name',
+        'clientType',
+        'rucOrCi',
+        'phone',
+        'email',
+        'city',
+        'department',
+        'address',
+        'notes',
+        'updatedBy',
+        'updatedAt'
+      ];
+    }
+
+    function isValidClient(data) {
+      return data.keys().hasAll(requiredClientKeys())
+        && data.keys().hasOnly(allowedClientKeys())
+        && isValidId(data.id)
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 40
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidClientType(data.clientType)
+        && isValidOptionalString(data, 'rucOrCi', 40)
+        && isValidOptionalString(data, 'phone', 40)
+        && isValidOptionalString(data, 'email', 120)
+        && isValidOptionalString(data, 'city', 80)
+        && isValidOptionalString(data, 'department', 80)
+        && isValidOptionalString(data, 'address', 180)
+        && isValidOptionalString(data, 'notes', 400)
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ——— Private Purchases Helpers (Admin-Only) ———
+    function isValidPaymentMethod(m) {
+      return m in ['efectivo', 'transferencia', 'tarjeta', 'cheque', 'credito'];
+    }
+
+    function isValidPurchaseItem(entry) {
+      return entry is map
+        && entry.keys().hasAll(['code', 'name', 'unitLabel', 'quantity', 'unitPrice', 'subtotal'])
+        && entry.keys().hasOnly(['code', 'name', 'unitLabel', 'quantity', 'unitPrice', 'subtotal'])
+        && entry.code is string && entry.code.size() >= 1 && entry.code.size() <= 40
+        && entry.name is string && entry.name.size() >= 1 && entry.name.size() <= 120
+        && entry.unitLabel is string && entry.unitLabel.size() >= 1 && entry.unitLabel.size() <= 24
+        && entry.quantity is number && entry.quantity > 0 && entry.quantity <= 100000
+        && entry.unitPrice is number && entry.unitPrice >= 0 && entry.unitPrice <= 100000000
+        && entry.subtotal is number && entry.subtotal >= 0 && entry.subtotal <= 500000000;
+    }
+
+    function allowedPurchaseKeys() {
+      return [
+        'id',
+        'clientId',
+        'clientCode',
+        'clientName',
+        'priceTier',
+        'purchaseDate',
+        'itemsSummary',
+        'items',
+        'subtotal',
+        'ivaPercent',
+        'total',
+        'paymentMethod',
+        'invoiceNumber',
+        'notes',
+        'updatedBy',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function requiredPurchaseKeys() {
+      return [
+        'id',
+        'clientId',
+        'clientCode',
+        'clientName',
+        'priceTier',
+        'purchaseDate',
+        'itemsSummary',
+        'items',
+        'subtotal',
+        'ivaPercent',
+        'total',
+        'paymentMethod',
+        'updatedBy',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function updatablePurchaseKeys() {
+      return [
+        'clientId',
+        'clientCode',
+        'clientName',
+        'priceTier',
+        'purchaseDate',
+        'itemsSummary',
+        'items',
+        'subtotal',
+        'ivaPercent',
+        'total',
+        'paymentMethod',
+        'invoiceNumber',
+        'notes',
+        'updatedBy',
+        'updatedAt'
+      ];
+    }
+
+    function isValidPurchase(data) {
+      return data.keys().hasAll(requiredPurchaseKeys())
+        && data.keys().hasOnly(allowedPurchaseKeys())
+        && isValidId(data.id)
+        && isValidId(data.clientId)
+        && data.clientCode is string && data.clientCode.size() >= 1 && data.clientCode.size() <= 40
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120
+        && data.priceTier in ['publico', 'distribuidor']
+        && data.purchaseDate is string && data.purchaseDate.size() >= 1 && data.purchaseDate.size() <= 20
+        && data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 400
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 30
+        && isValidPurchaseItem(data.items[0])
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 500000000
+        && data.ivaPercent is number && data.ivaPercent >= 0 && data.ivaPercent <= 100
+        && data.total is number && data.total >= 0 && data.total <= 500000000
+        && isValidPaymentMethod(data.paymentMethod)
+        && isValidOptionalString(data, 'invoiceNumber', 60)
+        && isValidOptionalString(data, 'notes', 400)
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
@@ -251,6 +428,53 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
 
       allow delete: if false;
+    }
+
+    // ——— Private Clients Agenda (Strictly Admin-Only PII) ———
+    match /clients/{clientId} {
+      allow get: if isVerifiedAdmin() && isValidId(clientId);
+      allow list: if isVerifiedAdmin();
+
+      allow create: if isVerifiedAdmin()
+        && isValidId(clientId)
+        && isValidClient(incoming())
+        && incoming().id == clientId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedAdmin()
+        && isValidId(clientId)
+        && isValidClient(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(updatableClientKeys());
+
+      allow delete: if isVerifiedAdmin() && isValidId(clientId);
+    }
+
+    // ——— Private Purchases History (Strictly Admin-Only) ———
+    match /purchases/{purchaseId} {
+      allow get: if isVerifiedAdmin() && isValidId(purchaseId);
+      allow list: if isVerifiedAdmin();
+
+      allow create: if isVerifiedAdmin()
+        && isValidId(purchaseId)
+        && isValidPurchase(incoming())
+        && incoming().id == purchaseId
+        && exists(/databases/$(database)/documents/clients/$(incoming().clientId))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedAdmin()
+        && isValidId(purchaseId)
+        && isValidPurchase(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(updatablePurchaseKeys());
+
+      allow delete: if isVerifiedAdmin() && isValidId(purchaseId);
     }
   }
 }

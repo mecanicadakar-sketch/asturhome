@@ -12,14 +12,22 @@ import {
   EyeOff,
   Loader2,
   LogOut,
+  Minus,
   Pencil,
   Percent,
   Plus,
+  ReceiptText,
   Search,
   ShieldAlert,
   Trash2,
+  Users,
 } from 'lucide-react';
-import { BRAND_INFO, CATEGORIES, CategoryId } from '../data/catalog';
+import {
+  BRAND_INFO,
+  CATEGORIES,
+  CategoryId,
+  PRODUCTS as DEFAULT_PRODUCTS,
+} from '../data/catalog';
 import {
   CatalogProduct,
   deleteProductFromFirestore,
@@ -27,14 +35,23 @@ import {
   saveStoreIvaPercent,
   seedInitialCatalogToFirestore,
   toggleProductActiveInFirestore,
+  updateProductStockInFirestore,
 } from '../firebase/catalogService';
+import {
+  ClientRecord,
+  PurchaseRecord,
+  fetchAllClientsForAdmin,
+  fetchAllPurchasesForAdmin,
+} from '../firebase/crmService';
 import {
   auth,
   googleProvider,
   isAuthorizedAdmin,
 } from '../firebase/config';
 import { formatGs, formatIvaRate } from '../utils/format';
+import { AdminClientsTab } from './AdminClientsTab';
 import { AdminProductForm } from './AdminProductForm';
+import { AdminPurchasesTab } from './AdminPurchasesTab';
 
 interface AdminPanelProps {
   ivaPercent: number;
@@ -70,6 +87,12 @@ export function AdminPanel({
   const [ivaInput, setIvaInput] = useState<string>(() => String(ivaPercent));
   const [savingIva, setSavingIva] = useState(false);
 
+  const [activeTab, setActiveTab] = useState<'catalogo' | 'clientes' | 'compras'>('catalogo');
+  const [clients, setClients] = useState<ClientRecord[]>([]);
+  const [purchases, setPurchases] = useState<PurchaseRecord[]>([]);
+  const [loadingCrm, setLoadingCrm] = useState(false);
+  const [preselectedClientCode, setPreselectedClientCode] = useState<string | undefined>(undefined);
+
   useEffect(() => {
     setIvaInput(String(ivaPercent));
   }, [ivaPercent]);
@@ -99,11 +122,30 @@ export function AdminPanel({
     }
   }, [authorized]);
 
+  const loadCrmData = useCallback(async () => {
+    if (!authorized) return;
+    setLoadingCrm(true);
+    try {
+      const [clientsData, purchasesData] = await Promise.all([
+        fetchAllClientsForAdmin(),
+        fetchAllPurchasesForAdmin(),
+      ]);
+      setClients(clientsData);
+      setPurchases(purchasesData);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error al cargar agenda privada.';
+      setListError(msg.includes('permission') ? 'Sin permisos para acceder a la agenda de clientes.' : msg);
+    } finally {
+      setLoadingCrm(false);
+    }
+  }, [authorized]);
+
   useEffect(() => {
     if (authReady && authorized) {
       void loadProducts();
+      void loadCrmData();
     }
-  }, [authReady, authorized, loadProducts]);
+  }, [authReady, authorized, loadProducts, loadCrmData]);
 
   const showNotice = (msg: string) => {
     setNotice(msg);
@@ -147,6 +189,9 @@ export function AdminPanel({
   const handleSignOut = async () => {
     await signOut(auth);
     setProducts([]);
+    setClients([]);
+    setPurchases([]);
+    setActiveTab('catalogo');
   };
 
   const handleSeedCatalog = async () => {
@@ -179,6 +224,24 @@ export function AdminPanel({
       );
     } catch (err) {
       setListError(err instanceof Error ? err.message : 'No se pudo actualizar el estado.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleAdjustStock = async (prod: CatalogProduct, nextStock: number) => {
+    const safeStock = Math.max(0, Math.min(100000000, Math.round(nextStock)));
+    setBusyId(prod.id);
+    setListError(null);
+    try {
+      const savedStock = await updateProductStockInFirestore(prod.id, safeStock);
+      setProducts((prev) =>
+        prev.map((p) => (p.id === prod.id ? { ...p, stock: savedStock } : p))
+      );
+      onCatalogMutated();
+      showNotice(`Stock de ${prod.code} actualizado a ${savedStock} ${prod.unitLabel}.`);
+    } catch (err) {
+      setListError(err instanceof Error ? err.message : 'No se pudo actualizar el stock.');
     } finally {
       setBusyId(null);
     }
@@ -377,38 +440,101 @@ export function AdminPanel({
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h1 className="font-display text-3xl font-semibold text-obsidian">
-              Administración del catálogo
+              Panel de administración
             </h1>
             <p className="mt-1 text-sm text-stone-ink">
-              Editá precios al público y distribuidor, ocultá productos sin stock o cargá nuevos modelos en Firebase Firestore.
+              Gestioná el catálogo público, el IVA vigente y la agenda privada de clientes y compras.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {products.length === 0 && !loadingList && (
+          {activeTab === 'catalogo' && (
+            <div className="flex flex-wrap items-center gap-2.5">
+              {products.length === 0 && !loadingList && (
+                <button
+                  type="button"
+                  onClick={handleSeedCatalog}
+                  disabled={seeding}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-md border border-bronze bg-bronze-soft px-4 py-2 text-xs font-semibold text-obsidian transition-colors hover:bg-bronze hover:text-white disabled:opacity-60 whitespace-nowrap"
+                >
+                  {seeding ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Database className="h-4 w-4" />
+                  )}
+                  <span>Cargar catálogo inicial (28)</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={handleSeedCatalog}
-                disabled={seeding}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-md border border-bronze bg-bronze-soft px-4 py-2 text-xs font-semibold text-obsidian transition-colors hover:bg-bronze hover:text-white disabled:opacity-60 whitespace-nowrap"
+                onClick={() => setEditingProduct(null)}
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-md bg-obsidian px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-bronze whitespace-nowrap"
               >
-                {seeding ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Database className="h-4 w-4" />
-                )}
-                <span>Cargar catálogo inicial (28)</span>
+                <Plus className="h-4 w-4" />
+                <span>Nuevo producto</span>
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setEditingProduct(null)}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-md bg-obsidian px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-bronze whitespace-nowrap"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Nuevo producto</span>
-            </button>
-          </div>
+            </div>
+          )}
+        </div>
+
+        {/* Admin Section Tabs */}
+        <div
+          role="tablist"
+          aria-label="Secciones del panel administrador"
+          className="mt-6 flex flex-wrap items-center gap-2 border-b border-marble-line"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'catalogo'}
+            onClick={() => setActiveTab('catalogo')}
+            className={`relative inline-flex min-h-[42px] items-center gap-2 px-4 py-2 text-sm font-semibold transition-colors whitespace-nowrap ${
+              activeTab === 'catalogo'
+                ? 'text-obsidian after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-bronze'
+                : 'text-stone-muted hover:text-obsidian'
+            }`}
+          >
+            <Database className="h-4 w-4" />
+            <span>Catálogo</span>
+            <span className="text-xs font-normal tabular-nums text-stone-muted">
+              ({products.length})
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'clientes'}
+            onClick={() => setActiveTab('clientes')}
+            className={`relative inline-flex min-h-[42px] items-center gap-2 px-4 py-2 text-sm font-semibold transition-colors whitespace-nowrap ${
+              activeTab === 'clientes'
+                ? 'text-obsidian after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-bronze'
+                : 'text-stone-muted hover:text-obsidian'
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            <span>Agenda de clientes</span>
+            <span className="text-xs font-normal tabular-nums text-stone-muted">
+              ({clients.length})
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'compras'}
+            onClick={() => setActiveTab('compras')}
+            className={`relative inline-flex min-h-[42px] items-center gap-2 px-4 py-2 text-sm font-semibold transition-colors whitespace-nowrap ${
+              activeTab === 'compras'
+                ? 'text-obsidian after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-bronze'
+                : 'text-stone-muted hover:text-obsidian'
+            }`}
+          >
+            <ReceiptText className="h-4 w-4" />
+            <span>Registro de compras</span>
+            <span className="text-xs font-normal tabular-nums text-stone-muted">
+              ({purchases.length})
+            </span>
+          </button>
         </div>
 
         {notice && (
@@ -422,6 +548,45 @@ export function AdminPanel({
             {listError}
           </div>
         )}
+
+        {activeTab === 'clientes' && (
+          <AdminClientsTab
+            clients={clients}
+            purchases={purchases}
+            loading={loadingCrm}
+            onClientsChanged={loadCrmData}
+            onRegisterPurchaseForClient={(client) => {
+              setPreselectedClientCode(client.code);
+              setActiveTab('compras');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onNotice={showNotice}
+            onError={(msg) => setListError(msg)}
+          />
+        )}
+
+        {activeTab === 'compras' && (
+          <AdminPurchasesTab
+            clients={clients}
+            purchases={purchases}
+            catalogProducts={products.length > 0 ? products : DEFAULT_PRODUCTS}
+            hasFirestoreProducts={products.length > 0}
+            ivaPercent={ivaPercent}
+            loading={loadingCrm}
+            preselectedClientCode={preselectedClientCode}
+            onClearPreselectedClient={() => setPreselectedClientCode(undefined)}
+            onPurchasesChanged={loadCrmData}
+            onStockChanged={() => {
+              void loadProducts();
+              onCatalogMutated();
+            }}
+            onNotice={showNotice}
+            onError={(msg) => setListError(msg)}
+          />
+        )}
+
+        {activeTab === 'catalogo' && (
+          <>
 
         {/* Global IVA Configuration */}
         <div className="mt-6 flex flex-col gap-3 rounded-lg border border-marble-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -556,7 +721,7 @@ export function AdminPanel({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[780px] text-left text-sm">
+              <table className="w-full min-w-[920px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-marble-line bg-alabaster text-xs font-semibold text-stone-ink">
                     <th className="px-4 py-3">Producto</th>
@@ -567,6 +732,7 @@ export function AdminPanel({
                     <th className="px-4 py-3 text-right">
                       Distrib. {ivaPercent > 0 ? `(IVA ${formatIvaRate(ivaPercent)})` : '(sin IVA)'}
                     </th>
+                    <th className="px-4 py-3 text-center">Stock</th>
                     <th className="px-4 py-3 text-center">Estado</th>
                     <th className="px-4 py-3 text-right">Acciones</th>
                   </tr>
@@ -615,6 +781,62 @@ export function AdminPanel({
                         </span>
                       </td>
                       <td className="px-4 py-3 text-center">
+                        {typeof prod.stock === 'number' ? (
+                          <div className="inline-flex flex-col items-center gap-0.5">
+                            <div className="inline-flex items-center overflow-hidden rounded-md border border-marble-line bg-white">
+                              <button
+                                type="button"
+                                disabled={busyId === prod.id || prod.stock <= 0}
+                                onClick={() => void handleAdjustStock(prod, prod.stock! - 1)}
+                                aria-label={`Descontar 1 unidad de stock a ${prod.name}`}
+                                className="flex h-7 w-7 items-center justify-center text-obsidian transition-colors hover:bg-alabaster disabled:opacity-35"
+                              >
+                                <Minus className="h-3 w-3" />
+                              </button>
+                              <span
+                                className={`min-w-[2.5rem] px-2 text-center text-xs font-semibold tabular-nums ${
+                                  prod.stock === 0
+                                    ? 'text-red-700'
+                                    : prod.stock <= 5
+                                    ? 'text-amber-700'
+                                    : 'text-obsidian'
+                                }`}
+                              >
+                                {prod.stock}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={busyId === prod.id}
+                                onClick={() => void handleAdjustStock(prod, prod.stock! + 1)}
+                                aria-label={`Sumar 1 unidad de stock a ${prod.name}`}
+                                className="flex h-7 w-7 items-center justify-center text-obsidian transition-colors hover:bg-alabaster disabled:opacity-35"
+                              >
+                                <Plus className="h-3 w-3" />
+                              </button>
+                            </div>
+                            {prod.stock === 0 ? (
+                              <span className="text-[10px] font-semibold text-red-700">
+                                Sin stock
+                              </span>
+                            ) : prod.stock <= 5 ? (
+                              <span className="text-[10px] font-medium text-amber-700">
+                                Stock bajo
+                              </span>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busyId === prod.id}
+                            onClick={() => void handleAdjustStock(prod, 0)}
+                            title="Habilitar seguimiento de stock para este producto"
+                            className="inline-flex min-h-[28px] items-center rounded-md border border-dashed border-marble-line bg-alabaster px-2.5 py-1 text-[11px] font-medium text-stone-muted transition-colors hover:border-bronze hover:text-obsidian disabled:opacity-50"
+                          >
+                            Cargar stock
+                          </button>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-center">
                         <button
                           type="button"
                           disabled={busyId === prod.id}
@@ -661,6 +883,8 @@ export function AdminPanel({
             </div>
           )}
         </div>
+          </>
+        )}
       </main>
 
       {editingProduct !== undefined && (

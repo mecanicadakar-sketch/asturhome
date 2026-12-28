@@ -49,6 +49,7 @@ export interface Product {
   variants?: ProductVariant[];
   relatedAccessoryId?: string;
   featured?: boolean;
+  stock?: number;
 }
 
 export interface CategoryInfo {

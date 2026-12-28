@@ -148,6 +148,10 @@
           "type": "number",
           "description": "Orden numérico de visualización"
         },
+        "stock": {
+          "type": "number",
+          "description": "Cantidad disponible en stock (opcional, >= 0)"
+        },
         "updatedBy": {
           "type": "string",
           "minLength": 1,
@@ -209,6 +213,203 @@
         }
       },
       "required": ["ivaPercent", "updatedBy", "updatedAt"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Ficha privada de cliente en la agenda exclusiva del administrador (PII protegida)",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identificador único derivado del código del cliente"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Código único del cliente agendado (ej. CLI-001)"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nombre completo o razón social"
+        },
+        "clientType": {
+          "type": "string",
+          "enum": ["particular", "distribuidor", "arquitecto", "empresa"],
+          "description": "Clasificación comercial del cliente"
+        },
+        "rucOrCi": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "RUC o cédula de identidad (opcional)"
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Teléfono o WhatsApp (opcional)"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Correo electrónico (opcional)"
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Ciudad o barrio (opcional)"
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Departamento o capital de Paraguay (opcional)"
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Dirección física o de entrega (opcional)"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Notas internas de seguimiento (opcional)"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID del administrador que creó o editó la ficha"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de creación en servidor (inmutable)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de última actualización en servidor"
+        }
+      },
+      "required": ["id", "code", "name", "clientType", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "Registro privado de compra vinculado a un código de cliente agendado",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identificador único de la compra"
+        },
+        "clientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID del documento en /clients al que pertenece la compra"
+        },
+        "clientCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Código del cliente al momento de la compra"
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nombre del cliente al momento de la compra"
+        },
+        "priceTier": {
+          "type": "string",
+          "enum": ["publico", "distribuidor"],
+          "description": "Lista de precios aplicada"
+        },
+        "purchaseDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Fecha de la compra (YYYY-MM-DD)"
+        },
+        "itemsSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Resumen compacto de los ítems comprados"
+        },
+        "items": {
+          "type": "array",
+          "description": "Detalle acotado de ítems comprados (1 a 30)"
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Monto total en guaraníes con IVA incluido"
+        },
+        "ivaPercent": {
+          "type": "number",
+          "description": "Porcentaje de IVA vigente al registrar la compra"
+        },
+        "total": {
+          "type": "number",
+          "description": "Total final registrado en guaraníes"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["efectivo", "transferencia", "tarjeta", "cheque", "credito"],
+          "description": "Medio de pago utilizado"
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Número de factura o recibo (opcional)"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Observaciones de la operación (opcional)"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID del administrador que registró la compra"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de creación en servidor (inmutable)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de última actualización en servidor"
+        }
+      },
+      "required": [
+        "id",
+        "clientId",
+        "clientCode",
+        "clientName",
+        "priceTier",
+        "purchaseDate",
+        "itemsSummary",
+        "items",
+        "subtotal",
+        "ivaPercent",
+        "total",
+        "paymentMethod",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -223,6 +424,18 @@
         "$ref": "#/entities/StoreConfig"
       },
       "description": "Configuración global de AsturHome (IVA %) legible públicamente y editable solo por administradores verificados"
+    },
+    "/clients/{clientId}": {
+      "schema": {
+        "$ref": "#/entities/Client"
+      },
+      "description": "Agenda privada de clientes (PII) accesible exclusivamente por administradores verificados"
+    },
+    "/purchases/{purchaseId}": {
+      "schema": {
+        "$ref": "#/entities/Purchase"
+      },
+      "description": "Historial privado de compras vinculado a /clients accesible exclusivamente por administradores verificados"
     }
   }
 }

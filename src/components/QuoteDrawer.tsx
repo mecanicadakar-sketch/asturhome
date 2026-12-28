@@ -1,16 +1,25 @@
 import { useEffect, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
 import {
   Check,
+  CheckCircle2,
   Copy,
   FileDown,
   Loader2,
   MessageCircle,
   Minus,
   Plus,
+  Search,
   Trash2,
   X,
 } from 'lucide-react';
 import { PriceTier } from '../data/catalog';
+import { auth, isAuthorizedAdmin } from '../firebase/config';
+import {
+  CLIENT_TYPE_LABELS,
+  ClientRecord,
+  fetchClientByCodeForAdmin,
+} from '../firebase/crmService';
 import {
   QuoteItem,
   buildQuoteMessage,
@@ -45,12 +54,28 @@ export function QuoteDrawer({
   onRemoveItem,
   onClearAll,
 }: QuoteDrawerProps) {
+  const [clientCode, setClientCode] = useState('');
   const [name, setName] = useState('');
+  const [rucOrCi, setRucOrCi] = useState('');
+  const [phone, setPhone] = useState('');
   const [city, setCity] = useState('');
   const [deliveryType, setDeliveryType] = useState<'retiro' | 'envio'>('retiro');
   const [notes, setNotes] = useState('');
   const [copied, setCopied] = useState(false);
   const [pdfStatus, setPdfStatus] = useState<'idle' | 'loading' | 'done'>('idle');
+
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [lookingUpClient, setLookingUpClient] = useState(false);
+  const [loadedClient, setLoadedClient] = useState<ClientRecord | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const unsub = onAuthStateChanged(auth, (user) => {
+      setIsAdmin(isAuthorizedAdmin(user));
+    });
+    return unsub;
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -67,21 +92,63 @@ export function QuoteDrawer({
 
   if (!open) return null;
 
+  const handleLookupClient = async () => {
+    const cleaned = clientCode.trim();
+    if (!isAdmin || !cleaned || lookingUpClient) return;
+    setLookingUpClient(true);
+    setLookupError(null);
+    try {
+      const found = await fetchClientByCodeForAdmin(cleaned);
+      if (!found) {
+        setLoadedClient(null);
+        setLookupError(`No se encontró un cliente con el código "${cleaned.toUpperCase()}".`);
+        return;
+      }
+      setLoadedClient(found);
+      setClientCode(found.code);
+      setName(found.name);
+      setRucOrCi(found.rucOrCi || '');
+      setPhone(found.phone || '');
+      setCity([found.city, found.department].filter(Boolean).join(', '));
+      onPriceTierChange(found.clientType === 'distribuidor' ? 'distribuidor' : 'publico');
+    } catch {
+      setLoadedClient(null);
+      setLookupError('No se pudo consultar el código en este momento.');
+    } finally {
+      setLookingUpClient(false);
+    }
+  };
+
+  const handleClearLoadedClient = () => {
+    setLoadedClient(null);
+    setLookupError(null);
+    setClientCode('');
+    setName('');
+    setRucOrCi('');
+    setPhone('');
+    setCity('');
+  };
+
   const subtotal = items.reduce(
     (acc, item) => acc + getItemUnitPrice(item, priceTier) * item.quantity,
     0
   );
   const { ivaAmount } = getIvaBreakdown(subtotal, ivaPercent);
 
+  const customerPayload = {
+    clientCode: clientCode.trim() ? clientCode.trim().toUpperCase() : undefined,
+    name,
+    rucOrCi: rucOrCi.trim() || undefined,
+    phone: phone.trim() || undefined,
+    city,
+    deliveryType,
+    notes,
+  };
+
   const quoteMessage = buildQuoteMessage(
     items,
     priceTier,
-    {
-      name,
-      city,
-      deliveryType,
-      notes,
-    },
+    customerPayload,
     ivaPercent
   );
 
@@ -102,12 +169,7 @@ export function QuoteDrawer({
       await generateQuotePdf(
         items,
         priceTier,
-        {
-          name,
-          city,
-          deliveryType,
-          notes,
-        },
+        customerPayload,
         ivaPercent
       );
       setPdfStatus('done');
@@ -270,6 +332,89 @@ export function QuoteDrawer({
                 <p className="text-xs font-semibold text-obsidian">
                   Datos para tu cotización (opcional)
                 </p>
+
+                <div>
+                  <label className="text-[11px] font-medium text-stone-muted">
+                    Código de cliente (opcional)
+                  </label>
+                  <div className="mt-1 flex gap-2">
+                    <input
+                      type="text"
+                      maxLength={40}
+                      value={clientCode}
+                      onChange={(e) => {
+                        setClientCode(e.target.value.toUpperCase());
+                        if (loadedClient) setLoadedClient(null);
+                        if (lookupError) setLookupError(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && isAdmin) {
+                          e.preventDefault();
+                          void handleLookupClient();
+                        }
+                      }}
+                      placeholder="Ej. CLI-001"
+                      className="h-10 flex-1 rounded-md border border-marble-line px-3 font-mono text-sm uppercase text-obsidian placeholder:font-sans placeholder:normal-case placeholder:text-stone-muted focus:border-bronze focus:outline-none"
+                    />
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => void handleLookupClient()}
+                        disabled={lookingUpClient || !clientCode.trim()}
+                        className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-md bg-obsidian px-3.5 text-xs font-semibold text-white transition-colors hover:bg-bronze disabled:opacity-50"
+                      >
+                        {lookingUpClient ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Search className="h-3.5 w-3.5" />
+                        )}
+                        <span>Cargar</span>
+                      </button>
+                    )}
+                  </div>
+                  {!loadedClient && !lookupError && (
+                    <p className="mt-1 text-[11px] text-stone-muted">
+                      {isAdmin
+                        ? 'Ingresá el código para autocompletar los datos del cliente y su lista de precios.'
+                        : 'Si ya sos cliente registrado, incluí tu código para agilizar tu pedido.'}
+                    </p>
+                  )}
+                  {lookupError && (
+                    <p className="mt-1 text-[11px] font-medium text-red-700">
+                      {lookupError}
+                    </p>
+                  )}
+                  {loadedClient && (
+                    <div className="mt-2 flex items-start justify-between gap-2 rounded-md border border-bronze/40 bg-bronze-soft px-3 py-2 text-[11px] text-obsidian">
+                      <div className="flex items-start gap-2 min-w-0">
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-bronze-dark" />
+                        <div className="min-w-0">
+                          <p className="font-semibold truncate">
+                            {loadedClient.name} · {CLIENT_TYPE_LABELS[loadedClient.clientType]}
+                          </p>
+                          {(loadedClient.rucOrCi || loadedClient.phone) && (
+                            <p className="text-stone-ink truncate">
+                              {[
+                                loadedClient.rucOrCi ? `RUC/CI: ${loadedClient.rucOrCi}` : '',
+                                loadedClient.phone ? `Tel.: ${loadedClient.phone}` : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleClearLoadedClient}
+                        className="shrink-0 font-medium text-stone-muted hover:text-obsidian"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <input
                   type="text"
                   value={name}

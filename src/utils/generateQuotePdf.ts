@@ -9,7 +9,10 @@ import {
 } from './format';
 
 export interface QuoteCustomerInfo {
+  clientCode?: string;
   name: string;
+  rucOrCi?: string;
+  phone?: string;
   city: string;
   deliveryType: 'retiro' | 'envio';
   notes: string;
@@ -177,9 +180,17 @@ export async function generateQuotePdf(
 
   // Customer info block
   const hasCustomerDetails =
+    Boolean(customer.clientCode?.trim()) ||
     Boolean(customer.name.trim()) ||
+    Boolean(customer.rucOrCi?.trim()) ||
+    Boolean(customer.phone?.trim()) ||
     Boolean(customer.city.trim()) ||
     Boolean(customer.notes.trim());
+
+  const hasExtraIdentityLine =
+    Boolean(customer.clientCode?.trim()) ||
+    Boolean(customer.rucOrCi?.trim()) ||
+    Boolean(customer.phone?.trim());
 
   const deliveryLabel =
     customer.deliveryType === 'envio'
@@ -189,7 +200,9 @@ export async function generateQuotePdf(
   const noteLines = customer.notes.trim()
     ? doc.splitTextToSize(`Notas: ${customer.notes.trim()}`, contentWidth - 10)
     : [];
-  const boxHeight = (hasCustomerDetails ? 18 : 11) + noteLines.length * 4;
+  const boxHeight =
+    (hasCustomerDetails ? 18 + (hasExtraIdentityLine ? 4.5 : 0) : 11) +
+    noteLines.length * 4;
 
   doc.setFillColor(...COLORS.alabaster);
   doc.setDrawColor(...COLORS.line);
@@ -206,17 +219,36 @@ export async function generateQuotePdf(
   doc.setTextColor(...COLORS.stoneInk);
 
   if (hasCustomerDetails) {
+    let rowY = cursorY + 11;
+    if (hasExtraIdentityLine) {
+      const metaParts: string[] = [];
+      if (customer.clientCode?.trim()) {
+        metaParts.push(`Código cliente: ${customer.clientCode.trim().toUpperCase()}`);
+      }
+      if (customer.rucOrCi?.trim()) {
+        metaParts.push(`RUC / CI: ${customer.rucOrCi.trim()}`);
+      }
+      if (customer.phone?.trim()) {
+        metaParts.push(`Tel.: ${customer.phone.trim()}`);
+      }
+      doc.setFont('helvetica', 'bold');
+      doc.text(metaParts.join('   ·   '), marginX + 5, rowY);
+      doc.setFont('helvetica', 'normal');
+      rowY += 4.5;
+    }
+
     const leftText = customer.name.trim()
       ? `Cliente / Empresa: ${customer.name.trim()}`
       : 'Cliente / Empresa: No especificado';
     const rightText = customer.city.trim()
       ? `Ciudad / Barrio: ${customer.city.trim()}`
       : 'Ciudad / Barrio: No especificado';
-    doc.text(leftText, marginX + 5, cursorY + 11);
-    doc.text(rightText, pageWidth / 2, cursorY + 11);
-    doc.text(`Modalidad de entrega: ${deliveryLabel}`, marginX + 5, cursorY + 15.5);
+    doc.text(leftText, marginX + 5, rowY);
+    doc.text(rightText, pageWidth / 2, rowY);
+    rowY += 4.5;
+    doc.text(`Modalidad de entrega: ${deliveryLabel}`, marginX + 5, rowY);
     if (noteLines.length > 0) {
-      doc.text(noteLines, marginX + 5, cursorY + 20);
+      doc.text(noteLines, marginX + 5, rowY + 4.5);
     }
   } else {
     doc.text(`Modalidad de entrega: ${deliveryLabel}`, pageWidth - marginX - 5, cursorY + 5.5, {

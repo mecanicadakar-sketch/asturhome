@@ -28,3 +28,11 @@
 - **PII Blanket Test**: No PII is stored in `/products`. No user profiles collection exists.
 - **Query Trust Test**: `/products` is a public retail catalog; list reads expose only public product attributes, never PII.
 - **Value Poisoning Test**: `isValidProduct(incoming())` wraps both `create` and `update`.
+
+## 4. Private Admin-Only Collections (`/clients`, `/purchases`)
+1. **Strict PII Isolation**: Public visitors and signed-in non-admin users are strictly denied `get`, `list`, `create`, `update`, and `delete` on both `/clients/{clientId}` and `/purchases/{purchaseId}`. Only `isVerifiedAdmin()` (`email_verified == true` + allowlisted email) is permitted.
+2. **Referential Integrity**: Creating a purchase requires `exists(/databases/$(database)/documents/clients/$(incoming().clientId))`.
+3. **Immutable Audit Fields**: `id` and `createdAt` cannot change on update; `updatedBy` must equal `request.auth.uid`; `updatedAt == request.time`.
+4. **Shadow/Poisoning Protection**: `isValidClient(incoming())` and `isValidPurchase(incoming())` enforce strict `hasAll` + `hasOnly` allowlists, bounded strings, numeric bounds, enum checks, and bounded `items` array (`1..30`) with `isValidPurchaseItem(data.items[0])`.
+5. **Client Code Uniqueness**: Document ID in `/clients/{clientId}` is derived from the normalized client code (`^[a-zA-Z0-9_\-]+$`), preventing duplicate codes.
+

@@ -69,6 +69,9 @@ export function AdminProductForm({
   const [sortOrder, setSortOrder] = useState(
     product?.sortOrder !== undefined ? String(product.sortOrder) : '100'
   );
+  const [stock, setStock] = useState(
+    product?.stock !== undefined ? String(product.stock) : ''
+  );
   const [featured, setFeatured] = useState(Boolean(product?.featured));
   const [active, setActive] = useState(product ? product.active : true);
 
@@ -148,6 +151,14 @@ export function AdminProductForm({
       return;
     }
 
+    if (stock.trim()) {
+      const parsedStock = Number(stock);
+      if (!Number.isFinite(parsedStock) || parsedStock < 0 || parsedStock > 100000000) {
+        setErrorMsg('Ingresá una cantidad de stock válida (0 o mayor).');
+        return;
+      }
+    }
+
     const cleanImages = images
       .map((i) => ({ src: i.src.trim(), label: i.label.trim() || 'Imagen' }))
       .filter((i) => i.src.length > 0);
@@ -190,6 +201,9 @@ export function AdminProductForm({
           featured,
           active,
           sortOrder: sortOrder.trim() ? Number(sortOrder) : 100,
+          stock: stock.trim()
+            ? Math.max(0, Math.min(100000000, Math.round(Number(stock))))
+            : undefined,
         },
         isNew ? 'create' : 'update',
         product?.createdAt
@@ -576,17 +590,34 @@ export function AdminProductForm({
               />
             </div>
 
-            <div>
-              <label className="text-xs font-medium text-stone-ink">
-                Orden de visualización
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value)}
-                className="mt-1 h-10 w-full rounded-md border border-marble-line px-3 text-sm tabular-nums text-obsidian focus:border-bronze focus:outline-none"
-              />
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs font-medium text-stone-ink">
+                  Stock disponible (opcional)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100000000}
+                  step={1}
+                  value={stock}
+                  onChange={(e) => setStock(e.target.value)}
+                  placeholder="Sin definir"
+                  className="mt-1 h-10 w-full rounded-md border border-marble-line px-3 text-sm tabular-nums text-obsidian focus:border-bronze focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-stone-ink">
+                  Orden visual
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={sortOrder}
+                  onChange={(e) => setSortOrder(e.target.value)}
+                  className="mt-1 h-10 w-full rounded-md border border-marble-line px-3 text-sm tabular-nums text-obsidian focus:border-bronze focus:outline-none"
+                />
+              </div>
             </div>
 
             <div className="sm:col-span-2">

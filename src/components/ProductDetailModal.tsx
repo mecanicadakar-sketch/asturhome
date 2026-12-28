@@ -187,6 +187,24 @@ export function ProductDetailModal({
               </div>
             </div>
 
+            {typeof product.stock === 'number' && (
+              <p
+                className={`mt-3 text-xs font-semibold tabular-nums ${
+                  product.stock <= 0
+                    ? 'text-red-700'
+                    : product.stock <= 5
+                    ? 'text-amber-700'
+                    : 'text-stone-ink'
+                }`}
+              >
+                {product.stock <= 0
+                  ? 'Sin stock disponible por el momento — consultá fecha de reposición por WhatsApp.'
+                  : product.stock <= 5
+                  ? `Últimas ${product.stock} ${product.unitLabel}${product.stock === 1 ? '' : 's'} en stock.`
+                  : `Stock disponible: ${product.stock} ${product.unitLabel}${product.stock === 1 ? '' : 's'}.`}
+              </p>
+            )}
+
             {/* Color / Finish Swatches */}
             {siblings.length > 1 && (
               <div className="mt-5">
