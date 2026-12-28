@@ -34,12 +34,12 @@ export function Hero({ onExploreCatalog, onOpenBook }: HeroProps) {
           src={BRAND_INFO.bannerImage}
           alt="AsturHome — Paneles ripados en madera y revestimiento de mármol blanco"
           referrerPolicy="no-referrer"
-          className="h-auto max-h-[170px] w-full object-cover object-center sm:max-h-[210px] lg:max-h-[240px]"
+          className="h-auto max-h-[210px] w-full object-cover object-center sm:max-h-[260px] lg:max-h-[300px]"
         />
       </div>
 
       {/* Crisp editorial intro bar */}
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+      <div className="mx-auto max-w-7xl px-4 pt-5 pb-10 sm:px-6 lg:px-8 lg:pt-6 lg:pb-12">
         <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <p className="text-xs font-medium tracking-wide text-bronze">
