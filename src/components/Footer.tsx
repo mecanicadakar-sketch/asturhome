@@ -11,9 +11,13 @@ export function Footer({ onSelectCategory, onOpenAdmin }: FooterProps) {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <p className="font-display text-2xl font-semibold tracking-tight text-white">
-              {BRAND_INFO.name}
-            </p>
+            <div className="inline-flex rounded-lg bg-white p-2 shadow-xs">
+              <img
+                src="/icon-192.png"
+                alt={BRAND_INFO.name}
+                className="h-16 w-16 object-contain"
+              />
+            </div>
             <p className="mt-3 text-xs leading-relaxed text-white/70">
               {BRAND_INFO.tagline}
             </p>

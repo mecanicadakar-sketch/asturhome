@@ -247,12 +247,21 @@ export function AdminPanel({
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-alabaster px-4 py-12">
         <div className="w-full max-w-md rounded-xl border border-marble-line bg-white p-8 shadow-sm">
-          <p className="font-display text-2xl font-semibold text-obsidian">
-            {BRAND_INFO.name}
-          </p>
-          <h1 className="mt-1 text-lg font-semibold text-obsidian">
-            Panel administrador
-          </h1>
+          <div className="mb-4 flex items-center gap-3">
+            <img
+              src="/icon-192.png"
+              alt={BRAND_INFO.name}
+              className="h-14 w-14 shrink-0 rounded-lg border border-marble-line bg-white object-contain p-1"
+            />
+            <div>
+              <p className="font-display text-2xl font-semibold leading-tight text-obsidian">
+                {BRAND_INFO.name}
+              </p>
+              <h1 className="text-sm font-semibold text-bronze-dark">
+                Panel administrador
+              </h1>
+            </div>
+          </div>
           <p className="mt-2 text-sm leading-relaxed text-stone-ink">
             Acceso exclusivo para administradores autorizados.
           </p>
@@ -336,8 +345,15 @@ export function AdminPanel({
               <ArrowLeft className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Tienda</span>
             </button>
-            <span className="font-display text-xl font-semibold text-obsidian truncate">
-              {BRAND_INFO.name}
+            <span className="inline-flex items-center gap-2 truncate">
+              <img
+                src="/logo-ah.png"
+                alt="Logo AsturHome"
+                className="h-7 w-auto shrink-0 object-contain mix-blend-multiply"
+              />
+              <span className="font-display text-xl font-semibold text-obsidian truncate">
+                {BRAND_INFO.name}
+              </span>
             </span>
           </div>
 

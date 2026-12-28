@@ -24,9 +24,16 @@ export function Header({ quoteCount, onOpenQuote, onOpenAdmin }: HeaderProps) {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
           <a
             href="#inicio"
-            className="font-display text-2xl font-semibold tracking-tight text-obsidian whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0"
           >
-            {BRAND_INFO.name}
+            <img
+              src="/logo-ah.png"
+              alt="Logo AsturHome"
+              className="h-9 w-auto object-contain mix-blend-multiply"
+            />
+            <span className="font-display text-2xl font-semibold tracking-tight text-obsidian">
+              {BRAND_INFO.name}
+            </span>
           </a>
 
           <nav aria-label="Navegación principal" className="hidden items-center gap-5 md:flex lg:gap-7">
