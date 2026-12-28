@@ -69,6 +69,7 @@ export const BRAND_INFO = {
   name: 'AsturHome',
   tagline: 'Pisos SPC, pisos autoadhesivos, paneles WPC ripado y placas PVC mármol.',
   location: 'Asunción, Paraguay',
+  branches: 'Encarnación, Itapuá (Próximamente)',
   shipping: 'Envíos a todo el país',
   email: 'Asturhomepy@gmail.com',
   phoneDisplay: '+595 974 527280',

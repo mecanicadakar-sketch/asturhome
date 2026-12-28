@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, Mail, MapPin, MessageCircle, Phone, Truck } from 'lucide-react';
+import { BookOpen, Building2, Mail, MapPin, MessageCircle, Phone, Truck } from 'lucide-react';
 import { BRAND_INFO, PriceTier } from '../data/catalog';
 import { buildWhatsAppLink, formatGs } from '../utils/format';
 
@@ -203,7 +203,14 @@ export function DistributorContact({
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-bronze" />
                   <div>
                     <dt className="text-xs text-stone-muted">Ubicación</dt>
-                    <dd className="font-semibold text-obsidian">{BRAND_INFO.location}</dd>
+                    <dd className="font-semibold text-obsidian">Casa Central: {BRAND_INFO.location}</dd>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-bronze" />
+                  <div>
+                    <dt className="text-xs text-stone-muted">Sucursales</dt>
+                    <dd className="font-semibold text-obsidian">{BRAND_INFO.branches}</dd>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">

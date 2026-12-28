@@ -18,8 +18,12 @@ export function Footer({ onSelectCategory, onOpenAdmin }: FooterProps) {
               {BRAND_INFO.tagline}
             </p>
             <p className="mt-3 text-xs text-white/60">
-              {BRAND_INFO.location} · {BRAND_INFO.shipping}
+              Casa Central: {BRAND_INFO.location} · {BRAND_INFO.shipping}
             </p>
+            <div className="mt-3 text-xs">
+              <p className="font-semibold text-white/90">Sucursales</p>
+              <p className="text-white/65">{BRAND_INFO.branches}</p>
+            </div>
           </div>
 
           <div>
