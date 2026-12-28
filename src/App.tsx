@@ -265,7 +265,9 @@ function StorefrontApp() {
         />
 
         <DistributorContact
+          products={catalogProducts}
           priceTier={priceTier}
+          ivaPercent={ivaPercent}
           onActivateDistributor={handleActivateDistributor}
           onOpenBook={() => setBookOpen(true)}
         />

@@ -1,73 +1,32 @@
-import { useState } from 'react';
-import { BookOpen, Building2, Mail, MapPin, MessageCircle, Phone, Truck } from 'lucide-react';
-import { BRAND_INFO, PriceTier } from '../data/catalog';
-import { buildWhatsAppLink, formatGs } from '../utils/format';
+import { useMemo, useState } from 'react';
+import { BookOpen, Building2, Mail, MapPin, MessageCircle, Phone, Search, Truck } from 'lucide-react';
+import { BRAND_INFO, CATEGORIES, PriceTier, Product } from '../data/catalog';
+import { buildWhatsAppLink, formatGs, formatIvaRate } from '../utils/format';
 
 interface DistributorContactProps {
+  products: Product[];
   priceTier: PriceTier;
+  ivaPercent?: number;
   onActivateDistributor: () => void;
   onOpenBook: () => void;
 }
 
-const PRICE_TABLE_ROWS = [
-  {
-    line: 'Placas PVC mármol (1,22 × 2,44 m)',
-    unit: 'pieza',
-    publicPrice: 179000,
-    distributorPrice: 125000,
-  },
-  {
-    line: 'Pisos autoadhesivos (1,5 mm)',
-    unit: 'm²',
-    publicPrice: 34000,
-    distributorPrice: 29000,
-  },
-  {
-    line: 'Paneles WPC ripado (2,9 m)',
-    unit: 'tira',
-    publicPrice: 51000,
-    distributorPrice: 27000,
-  },
-  {
-    line: 'Terminación WPC ancha (2,9 m)',
-    unit: 'pieza',
-    publicPrice: 30000,
-    distributorPrice: 21000,
-  },
-  {
-    line: 'Terminación WPC estrecha (2,9 m)',
-    unit: 'pieza',
-    publicPrice: 27000,
-    distributorPrice: 19000,
-  },
-  {
-    line: 'Clip de fijación WPC',
-    unit: 'pieza',
-    publicPrice: 1239,
-    distributorPrice: 282,
-  },
-  {
-    line: 'Pisos SPC Click (5 mm / capa 0,3 mm)',
-    unit: 'm²',
-    publicPrice: 91000,
-    distributorPrice: 78000,
-  },
-  {
-    line: 'Zócalo SPC (2,4 m)',
-    unit: 'pieza',
-    publicPrice: 54000,
-    distributorPrice: 41000,
-  },
-  {
-    line: 'Wall sticker mármol (1,20 × 3 m)',
-    unit: 'pieza',
-    publicPrice: 62000,
-    distributorPrice: 51000,
-  },
-];
+interface PriceListRow {
+  key: string;
+  code: string;
+  name: string;
+  meta: string;
+  categoryId: Product['category'];
+  categoryLabel: string;
+  unit: string;
+  publicPrice: number;
+  distributorPrice: number;
+}
 
 export function DistributorContact({
+  products,
   priceTier,
+  ivaPercent = 10,
   onActivateDistributor,
   onOpenBook,
 }: DistributorContactProps) {
@@ -75,6 +34,51 @@ export function DistributorContact({
   const [city, setCity] = useState('');
   const [interest, setInterest] = useState('Lista distribuidor / compra mayorista');
   const [message, setMessage] = useState('');
+  const [tableSearch, setTableSearch] = useState('');
+  const [tableCategory, setTableCategory] = useState('todos');
+
+  const priceRows = useMemo<PriceListRow[]>(() => {
+    const rows: PriceListRow[] = [];
+    products.forEach((product) => {
+      if (product.variants && product.variants.length > 0) {
+        product.variants.forEach((variant) => {
+          rows.push({
+            key: `${product.id}__${variant.id}`,
+            code: product.code,
+            name: `${product.name} — ${variant.label}`,
+            meta: product.measures,
+            categoryId: product.category,
+            categoryLabel: product.categoryLabel,
+            unit: variant.unitLabel,
+            publicPrice: variant.publicPrice,
+            distributorPrice: variant.distributorPrice,
+          });
+        });
+      } else {
+        rows.push({
+          key: product.id,
+          code: product.code,
+          name: product.name,
+          meta: product.colorName ? `${product.colorName} · ${product.measures}` : product.measures,
+          categoryId: product.category,
+          categoryLabel: product.categoryLabel,
+          unit: product.unitLabel,
+          publicPrice: product.publicPrice,
+          distributorPrice: product.distributorPrice,
+        });
+      }
+    });
+    return rows;
+  }, [products]);
+
+  const filteredPriceRows = useMemo(() => {
+    const q = tableSearch.trim().toLowerCase();
+    return priceRows.filter((row) => {
+      if (tableCategory !== 'todos' && row.categoryId !== tableCategory) return false;
+      if (!q) return true;
+      return [row.code, row.name, row.meta, row.categoryLabel].join(' ').toLowerCase().includes(q);
+    });
+  }, [priceRows, tableSearch, tableCategory]);
 
   const compiledQuery = [
     `Hola AsturHome, les escribo desde la web.`,
@@ -101,7 +105,8 @@ export function DistributorContact({
                 Precios al público y a distribuidor
               </h2>
               <p className="mt-4 text-sm leading-relaxed text-stone-ink">
-                Trabajamos con clientes particulares, arquitectos, constructoras y revendedores en todo Paraguay. Todas las tarifas del catálogo están expresadas en guaraníes con IVA incluido.
+                Trabajamos con clientes particulares, arquitectos, constructoras y revendedores en todo Paraguay. Todas las tarifas del catálogo están expresadas en guaraníes{' '}
+                {ivaPercent > 0 ? `con IVA ${formatIvaRate(ivaPercent)} incluido.` : 'exentas de IVA.'}
               </p>
 
               <div className="mt-6 flex flex-wrap gap-3">
@@ -126,29 +131,82 @@ export function DistributorContact({
             </div>
 
             <div className="overflow-hidden rounded-xl border border-marble-line bg-white lg:col-span-7">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[480px] text-left text-sm">
-                  <thead>
+              <div className="flex flex-col gap-2.5 border-b border-marble-line bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs font-semibold text-obsidian whitespace-nowrap">
+                  Lista completa{' '}
+                  <span className="font-normal tabular-nums text-stone-muted">
+                    ({filteredPriceRows.length} de {priceRows.length} ítems)
+                  </span>
+                </p>
+                <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+                  <div className="relative flex-1 sm:w-48">
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-muted" />
+                    <input
+                      type="search"
+                      value={tableSearch}
+                      onChange={(e) => setTableSearch(e.target.value)}
+                      placeholder="Buscar ítem..."
+                      aria-label="Buscar producto en lista de precios"
+                      className="h-8 w-full rounded-md border border-marble-line bg-alabaster pl-8 pr-2.5 text-xs text-obsidian placeholder:text-stone-muted focus:border-bronze focus:outline-none"
+                    />
+                  </div>
+                  <select
+                    value={tableCategory}
+                    onChange={(e) => setTableCategory(e.target.value)}
+                    aria-label="Filtrar lista de precios por categoría"
+                    className="h-8 rounded-md border border-marble-line bg-alabaster px-2 text-xs text-obsidian focus:border-bronze focus:outline-none"
+                  >
+                    <option value="todos">Todas</option>
+                    {CATEGORIES.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.shortTitle}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="max-h-[480px] overflow-auto">
+                <table className="w-full min-w-[500px] text-left text-sm">
+                  <thead className="sticky top-0 z-10">
                     <tr className="border-b border-marble-line bg-bronze-soft text-xs font-semibold text-obsidian">
-                      <th className="px-4 py-3.5">Línea de producto</th>
-                      <th className="px-4 py-3.5 text-right">Público c/IVA</th>
-                      <th className="px-4 py-3.5 text-right">Distribuidor c/IVA</th>
+                      <th className="px-4 py-3">Código / Producto</th>
+                      <th className="px-4 py-3 text-right whitespace-nowrap">
+                        Público {ivaPercent > 0 ? `(IVA ${formatIvaRate(ivaPercent)})` : '(s/IVA)'}
+                      </th>
+                      <th className="px-4 py-3 text-right whitespace-nowrap">
+                        Distribuidor {ivaPercent > 0 ? `(IVA ${formatIvaRate(ivaPercent)})` : '(s/IVA)'}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-marble-line/70">
-                    {PRICE_TABLE_ROWS.map((row) => (
-                      <tr key={row.line} className="hover:bg-alabaster/70">
-                        <td className="px-4 py-3 text-xs font-medium text-obsidian">
-                          {row.line}
-                        </td>
-                        <td className="px-4 py-3 text-right text-xs tabular-nums text-stone-ink">
-                          {formatGs(row.publicPrice)} / {row.unit}
-                        </td>
-                        <td className="px-4 py-3 text-right text-xs font-semibold tabular-nums text-bronze-dark">
-                          {formatGs(row.distributorPrice)} / {row.unit}
+                    {filteredPriceRows.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={3}
+                          className="px-4 py-8 text-center text-xs text-stone-muted"
+                        >
+                          No se encontraron productos con ese filtro.
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      filteredPriceRows.map((row) => (
+                        <tr key={row.key} className="hover:bg-alabaster/70">
+                          <td className="px-4 py-2.5">
+                            <p className="text-xs font-medium text-obsidian">{row.name}</p>
+                            <p className="text-[11px] text-stone-muted">
+                              {row.code} · {row.meta}
+                            </p>
+                          </td>
+                          <td className="px-4 py-2.5 text-right text-xs tabular-nums text-stone-ink whitespace-nowrap">
+                            {formatGs(row.publicPrice)} / {row.unit}
+                          </td>
+                          <td className="px-4 py-2.5 text-right text-xs font-semibold tabular-nums text-bronze-dark whitespace-nowrap">
+                            {formatGs(row.distributorPrice)} / {row.unit}
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
