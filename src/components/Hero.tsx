@@ -28,14 +28,16 @@ const VALUE_STRIP = [
 export function Hero({ onExploreCatalog, onOpenBook }: HeroProps) {
   return (
     <section id="inicio" className="border-b border-marble-line bg-alabaster">
-      {/* Full-width brand visual showcase preserving the embossed AsturHome logo */}
-      <div className="w-full overflow-hidden border-b border-marble-line bg-white">
-        <img
-          src={BRAND_INFO.bannerImage}
-          alt="AsturHome — Paneles ripados en madera y revestimiento de mármol blanco"
-          referrerPolicy="no-referrer"
-          className="h-auto max-h-[210px] w-full object-cover object-center sm:max-h-[260px] lg:max-h-[300px]"
-        />
+      {/* Brand banner aligned with the main page container */}
+      <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 sm:pt-5 lg:px-8">
+        <div className="overflow-hidden rounded-xl border border-marble-line bg-white">
+          <img
+            src={BRAND_INFO.bannerImage}
+            alt="AsturHome — Paneles ripados en madera y revestimiento de mármol blanco"
+            referrerPolicy="no-referrer"
+            className="h-auto max-h-[210px] w-full object-cover object-center sm:max-h-[260px] lg:max-h-[300px]"
+          />
+        </div>
       </div>
 
       {/* Crisp editorial intro bar */}
