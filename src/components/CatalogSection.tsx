@@ -69,17 +69,17 @@ export function CatalogSection({
           </div>
 
           {/* Interactive Price Tier Switch (inside workspace toolbar, never in header) */}
-          <div className="flex flex-col gap-1.5 sm:items-end">
+          <div className="flex w-full flex-col gap-1.5 sm:w-auto sm:items-end">
             <span className="text-xs font-medium text-stone-muted">Ver precios para</span>
             <div
               role="group"
               aria-label="Seleccionar lista de precios"
-              className="inline-flex rounded-lg border border-marble-line bg-white p-1"
+              className="flex w-full rounded-lg border border-marble-line bg-white p-1 sm:inline-flex sm:w-auto"
             >
               <button
                 type="button"
                 onClick={() => onPriceTierChange('publico')}
-                className={`min-h-[36px] rounded-md px-4 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[36px] flex-1 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap sm:flex-none sm:px-4 ${
                   priceTier === 'publico'
                     ? 'bg-obsidian text-white'
                     : 'text-stone-ink hover:text-obsidian'
@@ -90,7 +90,7 @@ export function CatalogSection({
               <button
                 type="button"
                 onClick={() => onPriceTierChange('distribuidor')}
-                className={`min-h-[36px] rounded-md px-4 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[36px] flex-1 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap sm:flex-none sm:px-4 ${
                   priceTier === 'distribuidor'
                     ? 'bg-bronze text-white'
                     : 'text-stone-ink hover:text-obsidian'

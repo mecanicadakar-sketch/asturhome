@@ -480,16 +480,16 @@ export function AdminPanel({
         <div
           role="tablist"
           aria-label="Secciones del panel administrador"
-          className="mt-6 flex flex-wrap items-center gap-2 border-b border-marble-line"
+          className="mt-6 flex flex-nowrap items-center gap-1 overflow-x-auto border-b border-marble-line sm:gap-2"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'catalogo'}
             onClick={() => setActiveTab('catalogo')}
-            className={`relative inline-flex min-h-[42px] items-center gap-2 px-4 py-2 text-sm font-semibold transition-colors whitespace-nowrap ${
+            className={`relative inline-flex min-h-[42px] shrink-0 items-center gap-1.5 px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap sm:gap-2 sm:px-4 sm:text-sm ${
               activeTab === 'catalogo'
-                ? 'text-obsidian after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-bronze'
+                ? 'text-obsidian after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-bronze'
                 : 'text-stone-muted hover:text-obsidian'
             }`}
           >
@@ -505,9 +505,9 @@ export function AdminPanel({
             role="tab"
             aria-selected={activeTab === 'clientes'}
             onClick={() => setActiveTab('clientes')}
-            className={`relative inline-flex min-h-[42px] items-center gap-2 px-4 py-2 text-sm font-semibold transition-colors whitespace-nowrap ${
+            className={`relative inline-flex min-h-[42px] shrink-0 items-center gap-1.5 px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap sm:gap-2 sm:px-4 sm:text-sm ${
               activeTab === 'clientes'
-                ? 'text-obsidian after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-bronze'
+                ? 'text-obsidian after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-bronze'
                 : 'text-stone-muted hover:text-obsidian'
             }`}
           >
@@ -523,9 +523,9 @@ export function AdminPanel({
             role="tab"
             aria-selected={activeTab === 'compras'}
             onClick={() => setActiveTab('compras')}
-            className={`relative inline-flex min-h-[42px] items-center gap-2 px-4 py-2 text-sm font-semibold transition-colors whitespace-nowrap ${
+            className={`relative inline-flex min-h-[42px] shrink-0 items-center gap-1.5 px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap sm:gap-2 sm:px-4 sm:text-sm ${
               activeTab === 'compras'
-                ? 'text-obsidian after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-bronze'
+                ? 'text-obsidian after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-bronze'
                 : 'text-stone-muted hover:text-obsidian'
             }`}
           >
