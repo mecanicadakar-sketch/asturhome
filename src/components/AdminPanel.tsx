@@ -1011,6 +1011,7 @@ export function AdminPanel({
           code: c.code,
           name: c.name,
           phone: c.phone,
+          email: c.email,
         }))}
         onClose={() => setSendCatalogOpen(false)}
       />

@@ -102,6 +102,30 @@ export function buildCatalogShareMessage(options: {
   return lines.join('\n');
 }
 
+export function buildCatalogEmailLink(options: {
+  email?: string;
+  subject: string;
+  body: string;
+}): string {
+  const recipient = (options.email || '').trim();
+  const params = `subject=${encodeURIComponent(options.subject)}&body=${encodeURIComponent(options.body)}`;
+  return recipient ? `mailto:${encodeURIComponent(recipient)}?${params}` : `mailto:?${params}`;
+}
+
+export function buildGmailComposeLink(options: {
+  email?: string;
+  subject: string;
+  body: string;
+}): string {
+  const params = new URLSearchParams();
+  params.set('view', 'cm');
+  params.set('fs', '1');
+  if (options.email?.trim()) params.set('to', options.email.trim());
+  params.set('su', options.subject);
+  params.set('body', options.body);
+  return `https://mail.google.com/mail/?${params.toString()}`;
+}
+
 export function buildQuoteMessage(
   items: QuoteItem[],
   tier: PriceTier,

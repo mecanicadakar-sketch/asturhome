@@ -5,13 +5,16 @@ import {
   Copy,
   FileDown,
   Loader2,
+  Mail,
   MessageCircle,
   Send,
   X,
 } from 'lucide-react';
 import { PriceTier, Product } from '../data/catalog';
 import {
+  buildCatalogEmailLink,
   buildCatalogShareMessage,
+  buildGmailComposeLink,
   buildWhatsAppToClientLink,
 } from '../utils/format';
 import { generateCatalogPdf } from '../utils/generateCatalogPdf';
@@ -21,6 +24,7 @@ export interface SimpleClientOption {
   code: string;
   name: string;
   phone?: string;
+  email?: string;
 }
 
 interface SendCatalogModalProps {
@@ -59,6 +63,7 @@ export function SendCatalogModal({
   );
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
   const [selectedClientId, setSelectedClientId] = useState('');
   const [copied, setCopied] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
@@ -118,6 +123,36 @@ export function SendCatalogModal({
     [customerPhone, shareMessage]
   );
 
+  const emailSubject = useMemo(() => {
+    const tierShort = priceTier === 'distribuidor' ? 'Distribuidor' : 'Público';
+    return `Catálogo AsturHome — ${scopeLabel} (Lista ${tierShort})`;
+  }, [priceTier, scopeLabel]);
+
+  const emailBody = useMemo(
+    () => shareMessage.replace(/\*/g, ''),
+    [shareMessage]
+  );
+
+  const emailHref = useMemo(
+    () =>
+      buildCatalogEmailLink({
+        email: customerEmail,
+        subject: emailSubject,
+        body: emailBody,
+      }),
+    [customerEmail, emailSubject, emailBody]
+  );
+
+  const gmailHref = useMemo(
+    () =>
+      buildGmailComposeLink({
+        email: customerEmail,
+        subject: emailSubject,
+        body: emailBody,
+      }),
+    [customerEmail, emailSubject, emailBody]
+  );
+
   const handleSelectAdminClient = (clientId: string) => {
     setSelectedClientId(clientId);
     if (!clientId || !adminClients) return;
@@ -125,6 +160,7 @@ export function SendCatalogModal({
     if (match) {
       setCustomerName(match.name);
       setCustomerPhone(match.phone || '');
+      setCustomerEmail(match.email || '');
     }
   };
 
@@ -372,10 +408,26 @@ export function SendCatalogModal({
                 className="mt-1.5 h-10 w-full rounded-md border border-marble-line bg-white px-3 text-sm text-obsidian placeholder:text-stone-muted focus:border-bronze focus:outline-none"
               />
             </div>
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="send-catalog-email"
+                className="block text-xs font-medium text-stone-muted"
+              >
+                Email del cliente (opcional)
+              </label>
+              <input
+                id="send-catalog-email"
+                type="email"
+                value={customerEmail}
+                onChange={(e) => setCustomerEmail(e.target.value)}
+                placeholder="Ej. cliente@correo.com"
+                className="mt-1.5 h-10 w-full rounded-md border border-marble-line bg-white px-3 text-sm text-obsidian placeholder:text-stone-muted focus:border-bronze focus:outline-none"
+              />
+            </div>
           </div>
 
           <p className="text-[11px] leading-relaxed text-stone-muted">
-            Si dejás el teléfono vacío, WhatsApp abrirá la lista de contactos para que elijas a quién enviarlo.
+            Si dejás el teléfono o email vacíos, se abrirá tu app para elegir el destinatario. Para adjuntar el PDF al correo, descargalo primero y adjuntalo al mensaje.
           </p>
 
           {pdfNotice && (
@@ -393,15 +445,36 @@ export function SendCatalogModal({
 
           {/* Actions */}
           <div className="flex flex-col gap-2.5 pt-1">
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-[#1E6B45] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#175536]"
-            >
-              <MessageCircle className="h-4 w-4 shrink-0" />
-              <span>Enviar por WhatsApp</span>
-            </a>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-[#1E6B45] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#175536]"
+              >
+                <MessageCircle className="h-4 w-4 shrink-0" />
+                <span>Enviar por WhatsApp</span>
+              </a>
+
+              <a
+                href={gmailHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-bronze px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-bronze-dark"
+              >
+                <Mail className="h-4 w-4 shrink-0" />
+                <span>Enviar por Gmail</span>
+              </a>
+            </div>
+
+            <div className="flex items-center justify-end px-0.5">
+              <a
+                href={emailHref}
+                className="text-[11px] font-medium text-stone-muted underline decoration-marble-line underline-offset-2 transition-colors hover:text-obsidian"
+              >
+                ¿Usás Outlook u otra app de correo? Abrir aquí
+              </a>
+            </div>
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <button
