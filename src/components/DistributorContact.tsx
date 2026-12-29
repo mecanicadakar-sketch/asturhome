@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { BookOpen, Building2, Mail, MapPin, MessageCircle, Phone, Search, Truck } from 'lucide-react';
-import { BRAND_INFO, CATEGORIES, PriceTier, Product } from '../data/catalog';
+import { BRAND_INFO, PriceTier, Product, getAvailableCategories } from '../data/catalog';
 import { buildWhatsAppLink, formatGs, formatIvaRate } from '../utils/format';
+import { ScrollToTopButton } from './ScrollToTopButton';
 
 interface DistributorContactProps {
   products: Product[];
@@ -36,6 +37,10 @@ export function DistributorContact({
   const [message, setMessage] = useState('');
   const [tableSearch, setTableSearch] = useState('');
   const [tableCategory, setTableCategory] = useState('todos');
+  const availableCategories = useMemo(
+    () => getAvailableCategories(products),
+    [products]
+  );
 
   const priceRows = useMemo<PriceListRow[]>(() => {
     const rows: PriceListRow[] = [];
@@ -101,7 +106,7 @@ export function DistributorContact({
           <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
             <div className="lg:col-span-5">
               <p className="text-xs font-medium text-bronze">Profesionales y comercios</p>
-              <h2 className="mt-1.5 font-display text-3xl font-semibold tracking-tight text-obsidian sm:text-4xl">
+              <h2 className="title-float mt-1.5 font-display text-3xl font-semibold tracking-tight text-obsidian sm:text-4xl">
                 Precios al público y a distribuidor
               </h2>
               <p className="mt-4 text-sm leading-relaxed text-stone-ink">
@@ -160,7 +165,7 @@ export function DistributorContact({
                     className="h-8 rounded-md border border-marble-line bg-alabaster px-2 text-xs text-obsidian focus:border-bronze focus:outline-none"
                   >
                     <option value="todos">Todas</option>
-                    {CATEGORIES.map((cat) => (
+                    {availableCategories.map((cat) => (
                       <option key={cat.id} value={cat.id}>
                         {cat.shortTitle}
                       </option>
@@ -215,6 +220,8 @@ export function DistributorContact({
               </div>
             </div>
           </div>
+
+          <ScrollToTopButton />
         </div>
       </section>
 
@@ -224,7 +231,7 @@ export function DistributorContact({
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
             <div className="lg:col-span-5">
               <p className="text-xs font-medium text-stone-muted">Atención directa</p>
-              <h2 className="mt-1.5 font-display text-3xl font-semibold tracking-tight text-obsidian sm:text-4xl">
+              <h2 className="title-float mt-1.5 font-display text-3xl font-semibold tracking-tight text-obsidian sm:text-4xl">
                 Contactanos desde cualquier punto del país
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-stone-ink">
@@ -374,6 +381,8 @@ export function DistributorContact({
               </div>
             </div>
           </div>
+
+          <ScrollToTopButton prominent className="mt-12" />
         </div>
       </section>
     </>

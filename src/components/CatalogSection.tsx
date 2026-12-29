@@ -1,11 +1,13 @@
+import { useMemo } from 'react';
 import { Search, X } from 'lucide-react';
 import {
-  CATEGORIES,
   CategoryId,
   PriceTier,
   Product,
+  getAvailableCategories,
 } from '../data/catalog';
 import { ProductCard } from './ProductCard';
+import { ScrollToTopButton } from './ScrollToTopButton';
 
 interface CatalogSectionProps {
   products: Product[];
@@ -18,11 +20,6 @@ interface CatalogSectionProps {
   onOpenDetail: (product: Product) => void;
   onQuickAdd: (product: Product) => void;
 }
-
-const FILTER_TABS: { id: CategoryId; label: string }[] = [
-  { id: 'todos', label: 'Todos' },
-  ...CATEGORIES.map((c) => ({ id: c.id as CategoryId, label: c.shortTitle })),
-];
 
 export function CatalogSection({
   products,
@@ -47,10 +44,23 @@ export function CatalogSection({
     return haystack.includes(normalizedQuery);
   });
 
+  const availableCategories = useMemo(
+    () => getAvailableCategories(products),
+    [products]
+  );
+
+  const filterTabs = useMemo<{ id: CategoryId; label: string }[]>(
+    () => [
+      { id: 'todos', label: 'Todos' },
+      ...availableCategories.map((c) => ({ id: c.id as CategoryId, label: c.shortTitle })),
+    ],
+    [availableCategories]
+  );
+
   const activeCategoryMeta =
     activeCategory === 'todos'
       ? null
-      : CATEGORIES.find((c) => c.id === activeCategory);
+      : availableCategories.find((c) => c.id === activeCategory);
 
   return (
     <section id="catalogo" className="border-b border-marble-line bg-alabaster py-16 lg:py-20">
@@ -58,7 +68,7 @@ export function CatalogSection({
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>
             <p className="text-xs font-medium text-stone-muted">Catálogo completo</p>
-            <h2 className="mt-1.5 font-display text-3xl font-semibold tracking-tight text-obsidian sm:text-4xl">
+            <h2 className="title-float mt-1.5 font-display text-3xl font-semibold tracking-tight text-obsidian sm:text-4xl">
               {activeCategoryMeta ? activeCategoryMeta.title : 'Todos los productos'}
             </h2>
             <p className="mt-2 max-w-2xl text-sm text-stone-ink">
@@ -110,7 +120,7 @@ export function CatalogSection({
         {/* Search & Category Tabs Toolbar */}
         <div className="mt-8 flex flex-col gap-4 border-y border-marble-line py-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
-            {FILTER_TABS.map((tab) => {
+            {filterTabs.map((tab) => {
               const active = activeCategory === tab.id;
               return (
                 <button
@@ -191,6 +201,8 @@ export function CatalogSection({
             </button>
           </div>
         )}
+
+        <ScrollToTopButton />
       </div>
     </section>
   );

@@ -152,7 +152,7 @@ export function ProductDetailModal({
               </p>
               <h2
                 id="pdp-title"
-                className="mt-2 font-display text-2xl font-semibold leading-tight text-obsidian sm:text-3xl"
+                className="title-float mt-2 font-display text-2xl font-semibold leading-tight text-obsidian sm:text-3xl"
               >
                 {product.name}
               </h2>

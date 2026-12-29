@@ -241,6 +241,7 @@ function StorefrontApp() {
         />
 
         <CategoryStrip
+          products={catalogProducts}
           priceTier={priceTier}
           activeCategory={activeCategory}
           onSelectCategory={handleSelectCategory}
@@ -274,6 +275,7 @@ function StorefrontApp() {
       </main>
 
       <Footer
+        products={catalogProducts}
         onSelectCategory={handleSelectCategory}
         onOpenAdmin={handleOpenAdmin}
       />

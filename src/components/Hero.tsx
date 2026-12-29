@@ -47,7 +47,7 @@ export function Hero({ onExploreCatalog, onOpenBook }: HeroProps) {
             <p className="text-xs font-medium tracking-wide text-bronze">
               Asunción, Paraguay · Pisos y revestimientos arquitectónicos
             </p>
-            <h1 className="mt-3 font-display text-[clamp(2rem,3.8vw,3.35rem)] font-semibold leading-[1.1] tracking-tight text-obsidian">
+            <h1 className="title-float-hero mt-3 font-display text-[clamp(2rem,3.8vw,3.35rem)] font-semibold leading-[1.1] tracking-tight text-obsidian">
               Renová tus espacios sin obras y con acabado premium
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-stone-ink">

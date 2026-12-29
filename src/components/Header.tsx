@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Menu, ShoppingBag, X } from 'lucide-react';
 import { BRAND_INFO } from '../data/catalog';
 
@@ -9,15 +9,43 @@ interface HeaderProps {
 }
 
 const NAV_LINKS = [
-  { href: '#categorias', label: 'Categorías' },
-  { href: '#catalogo', label: 'Catálogo' },
-  { href: '#calculadora', label: 'Calculadora' },
-  { href: '#distribuidores', label: 'Precios' },
-  { href: '#contacto', label: 'Contacto' },
+  { href: '#categorias', id: 'categorias', label: 'Categorías' },
+  { href: '#catalogo', id: 'catalogo', label: 'Catálogo' },
+  { href: '#calculadora', id: 'calculadora', label: 'Calculadora' },
+  { href: '#distribuidores', id: 'distribuidores', label: 'Precios' },
+  { href: '#contacto', id: 'contacto', label: 'Contacto' },
 ];
 
 export function Header({ quoteCount, onOpenQuote, onOpenAdmin }: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>('');
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const markerY = window.scrollY + 140;
+      if (window.scrollY < 160) {
+        setActiveSection('');
+        return;
+      }
+      let current = '';
+      for (const link of NAV_LINKS) {
+        const el = document.getElementById(link.id);
+        if (el && el.offsetTop <= markerY) {
+          current = link.id;
+        }
+      }
+      const nearBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40;
+      if (nearBottom) {
+        current = 'contacto';
+      }
+      setActiveSection(current);
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   return (
     <div className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm">
@@ -25,6 +53,7 @@ export function Header({ quoteCount, onOpenQuote, onOpenAdmin }: HeaderProps) {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-6 sm:px-6 lg:gap-8 lg:px-8">
           <a
             href="#inicio"
+            onClick={() => setActiveSection('')}
             className="inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap shrink sm:gap-2.5"
           >
             <img
@@ -38,15 +67,24 @@ export function Header({ quoteCount, onOpenQuote, onOpenAdmin }: HeaderProps) {
           </a>
 
           <nav aria-label="Navegación principal" className="hidden items-center gap-5 md:flex lg:gap-7">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="relative text-sm font-medium text-stone-ink transition-colors hover:text-obsidian after:absolute after:-bottom-1 after:left-0 after:h-px after:w-0 after:bg-bronze after:transition-all after:duration-200 hover:after:w-full whitespace-nowrap shrink-0"
-              >
-                {link.label}
-              </a>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const isActive = activeSection === link.id;
+              return (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  aria-current={isActive ? 'location' : undefined}
+                  onClick={() => setActiveSection(link.id)}
+                  className={`relative text-sm transition-colors after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:bg-bronze after:transition-all after:duration-200 whitespace-nowrap shrink-0 ${
+                    isActive
+                      ? 'font-semibold text-bronze-dark after:w-full'
+                      : 'font-medium text-stone-ink hover:text-obsidian after:w-0 hover:after:w-full'
+                  }`}
+                >
+                  {link.label}
+                </a>
+              );
+            })}
             <button
               type="button"
               onClick={onOpenAdmin}
@@ -87,16 +125,27 @@ export function Header({ quoteCount, onOpenQuote, onOpenAdmin }: HeaderProps) {
             className="border-t border-marble-line bg-white px-4 py-2 shadow-lg md:hidden"
           >
             <div className="flex flex-col divide-y divide-marble-line/70">
-              {NAV_LINKS.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="py-3 text-sm font-medium text-obsidian transition-colors hover:text-bronze"
-                >
-                  {link.label}
-                </a>
-              ))}
+              {NAV_LINKS.map((link) => {
+                const isActive = activeSection === link.id;
+                return (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    aria-current={isActive ? 'location' : undefined}
+                    onClick={() => {
+                      setActiveSection(link.id);
+                      setMobileOpen(false);
+                    }}
+                    className={`py-3 text-sm transition-colors ${
+                      isActive
+                        ? 'font-semibold text-bronze-dark'
+                        : 'font-medium text-obsidian hover:text-bronze'
+                    }`}
+                  >
+                    {link.label}
+                  </a>
+                );
+              })}
               <button
                 type="button"
                 onClick={() => {

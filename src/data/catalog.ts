@@ -1,7 +1,6 @@
 export type PriceTier = 'publico' | 'distribuidor';
 
-export type CategoryId =
-  | 'todos'
+export type BuiltInCategoryId =
   | 'placas-pvc'
   | 'pisos-autoadhesivos'
   | 'paneles-wpc'
@@ -10,6 +9,8 @@ export type CategoryId =
   | 'pisos-spc'
   | 'zocalo-spc'
   | 'wall-sticker';
+
+export type CategoryId = 'todos' | BuiltInCategoryId | (string & {});
 
 export interface ProductVariant {
   id: string;
@@ -78,6 +79,52 @@ export const BRAND_INFO = {
   bannerImage: '/assets/aistudio/banner-asturhome_6f2204a5.png',
   catalogPdfUrl: '/assets/aistudio/Asturhome-catalogo_f6ed63b0.pdf',
 };
+
+export function slugifyCategoryId(raw: string): string {
+  return raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60);
+}
+
+export function getAvailableCategories(products: Product[]): CategoryInfo[] {
+  const byId = new Map<string, CategoryInfo>();
+  CATEGORIES.forEach((cat) => byId.set(cat.id, cat));
+
+  const customBuckets = new Map<string, Product[]>();
+  products.forEach((prod) => {
+    if (!prod.category || byId.has(prod.category)) return;
+    const list = customBuckets.get(prod.category) || [];
+    list.push(prod);
+    customBuckets.set(prod.category, list);
+  });
+
+  customBuckets.forEach((list, catId) => {
+    const first = list[0];
+    const title = first.categoryLabel?.trim() || catId;
+    const shortTitle = title.length > 18 ? `${title.slice(0, 16).trim()}…` : title;
+    const minPub = Math.min(...list.map((p) => p.publicPrice || 0));
+    const minDist = Math.min(...list.map((p) => p.distributorPrice || 0));
+    byId.set(catId, {
+      id: catId,
+      title,
+      shortTitle,
+      description: `Línea ${title} disponible en el catálogo de AsturHome.`,
+      startingPublicPrice: Number.isFinite(minPub) ? minPub : 0,
+      startingDistributorPrice: Number.isFinite(minDist) ? minDist : 0,
+      unitLabel: first.unitLabel || 'pieza',
+      specsSummary: first.measures || 'Consultá medidas y stock',
+      colorCountText: `${list.length} ${list.length === 1 ? 'producto' : 'productos'}`,
+      heroImage: first.images[0]?.src || '',
+    });
+  });
+
+  return Array.from(byId.values());
+}
 
 export const CATEGORIES: CategoryInfo[] = [
   {

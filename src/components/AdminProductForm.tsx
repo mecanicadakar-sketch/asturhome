@@ -1,10 +1,12 @@
 import { FormEvent, useState } from 'react';
-import { Loader2, Plus, Trash2, X } from 'lucide-react';
+import { Loader2, Plus, ScanBarcode, Trash2, X } from 'lucide-react';
 import {
   CATEGORIES,
+  CategoryInfo,
   Product,
   ProductImage,
   ProductVariant,
+  slugifyCategoryId,
 } from '../data/catalog';
 import {
   CatalogProduct,
@@ -13,9 +15,13 @@ import {
   slugifyProductId,
 } from '../firebase/catalogService';
 import { formatGs, formatIvaRate, getIvaBreakdown } from '../utils/format';
+import { BarcodeScannerModal } from './BarcodeScannerModal';
+
+const NEW_CATEGORY_SENTINEL = '__new_category__';
 
 interface AdminProductFormProps {
   product: CatalogProduct | null; // null = create new
+  availableCategories?: CategoryInfo[];
   ivaPercent: number;
   onClose: () => void;
   onSaved: () => void;
@@ -23,6 +29,7 @@ interface AdminProductFormProps {
 
 export function AdminProductForm({
   product,
+  availableCategories = CATEGORIES,
   ivaPercent,
   onClose,
   onSaved,
@@ -34,6 +41,8 @@ export function AdminProductForm({
   const [category, setCategory] = useState<Product['category']>(
     product?.category || 'placas-pvc'
   );
+  const [creatingNewCategory, setCreatingNewCategory] = useState(false);
+  const [newCategoryLabel, setNewCategoryLabel] = useState('');
   const [colorName, setColorName] = useState(product?.colorName || '');
   const [swatchHex, setSwatchHex] = useState(product?.swatchHex || '#966A24');
   const [swatchGradient, setSwatchGradient] = useState(
@@ -87,6 +96,7 @@ export function AdminProductForm({
 
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   const handleImageChange = (
     idx: number,
@@ -167,8 +177,24 @@ export function AdminProductForm({
       return;
     }
 
+    let finalCategory = category;
+    let finalCategoryLabel =
+      availableCategories.find((c) => c.id === category)?.title ||
+      getCategoryLabel(category);
+
+    if (creatingNewCategory) {
+      const trimmedLabel = newCategoryLabel.trim().slice(0, 60);
+      const slug = slugifyCategoryId(trimmedLabel);
+      if (!trimmedLabel || !slug) {
+        setErrorMsg('Escribí un nombre válido para la nueva categoría.');
+        return;
+      }
+      finalCategory = slug;
+      finalCategoryLabel = trimmedLabel;
+    }
+
     const targetId = isNew
-      ? slugifyProductId(`${code || category}-${name}`)
+      ? slugifyProductId(`${code || finalCategory}-${name}`)
       : product.id;
 
     setSaving(true);
@@ -178,8 +204,8 @@ export function AdminProductForm({
           id: targetId,
           code: code.trim(),
           name: name.trim(),
-          category,
-          categoryLabel: getCategoryLabel(category),
+          category: finalCategory,
+          categoryLabel: finalCategoryLabel,
           colorName: colorName.trim(),
           swatchHex: swatchHex.trim() || '#966A24',
           swatchGradient: swatchGradient.trim() || undefined,
@@ -260,36 +286,91 @@ export function AdminProductForm({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-xs font-semibold text-obsidian">
-                Código *
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-obsidian">
+                  Código *
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setScannerOpen(true)}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-bronze-dark hover:text-obsidian whitespace-nowrap"
+                >
+                  <ScanBarcode className="h-3.5 w-3.5" />
+                  <span>Escanear</span>
+                </button>
+              </div>
               <input
                 required
                 maxLength={40}
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="Ej. PVC-05"
+                onKeyDown={(e) => {
+                  // Prevent USB/Bluetooth barcode readers that send Enter from submitting an incomplete form
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                  }
+                }}
+                placeholder="Ej. PVC-05 o escaneá código"
                 className="mt-1 h-10 w-full rounded-md border border-marble-line px-3 text-sm text-obsidian focus:border-bronze focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-obsidian">
-                Categoría *
-              </label>
-              <select
-                value={category}
-                onChange={(e) =>
-                  setCategory(e.target.value as Product['category'])
-                }
-                className="mt-1 h-10 w-full rounded-md border border-marble-line bg-white px-3 text-sm text-obsidian focus:border-bronze focus:outline-none"
-              >
-                {CATEGORIES.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.title}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-obsidian">
+                  Categoría *
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCreatingNewCategory((prev) => !prev);
+                    setErrorMsg(null);
+                  }}
+                  className="text-[11px] font-semibold text-bronze-dark hover:text-obsidian whitespace-nowrap"
+                >
+                  {creatingNewCategory ? 'Elegir existente' : '+ Nueva categoría'}
+                </button>
+              </div>
+              {creatingNewCategory ? (
+                <div>
+                  <input
+                    required
+                    maxLength={60}
+                    value={newCategoryLabel}
+                    onChange={(e) => setNewCategoryLabel(e.target.value)}
+                    placeholder="Ej. Molduras, Deck exterior..."
+                    autoFocus
+                    className="mt-1 h-10 w-full rounded-md border border-bronze bg-bronze-soft/30 px-3 text-sm text-obsidian placeholder:text-stone-muted focus:border-bronze focus:outline-none"
+                  />
+                  {newCategoryLabel.trim() && (
+                    <p className="mt-1 text-[11px] text-stone-muted">
+                      Identificador:{' '}
+                      <span className="font-mono text-obsidian">
+                        {slugifyCategoryId(newCategoryLabel)}
+                      </span>
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <select
+                  value={category}
+                  onChange={(e) => {
+                    if (e.target.value === NEW_CATEGORY_SENTINEL) {
+                      setCreatingNewCategory(true);
+                      return;
+                    }
+                    setCategory(e.target.value as Product['category']);
+                  }}
+                  className="mt-1 h-10 w-full rounded-md border border-marble-line bg-white px-3 text-sm text-obsidian focus:border-bronze focus:outline-none"
+                >
+                  {availableCategories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.title}
+                    </option>
+                  ))}
+                  <option value={NEW_CATEGORY_SENTINEL}>+ Crear nueva categoría...</option>
+                </select>
+              )}
             </div>
 
             <div className="sm:col-span-2">
@@ -804,6 +885,16 @@ export function AdminProductForm({
           </div>
         </form>
       </div>
+
+      <BarcodeScannerModal
+        open={scannerOpen}
+        title="Escanear código del producto"
+        onClose={() => setScannerOpen(false)}
+        onDetected={(scanned) => {
+          setCode(scanned);
+          setScannerOpen(false);
+        }}
+      />
     </div>
   );
 }

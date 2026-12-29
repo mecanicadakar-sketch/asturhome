@@ -20,8 +20,11 @@ import {
   Product,
   ProductImage,
   ProductVariant,
+  slugifyCategoryId,
 } from '../data/catalog';
 import { OperationType, auth, db, handleFirestoreError } from './config';
+
+export { slugifyCategoryId };
 
 export const PRODUCTS_COLLECTION = 'products';
 export const CONFIG_COLLECTION = 'config';
@@ -125,12 +128,21 @@ export function buildFirestorePayload(
     throw new Error('Agregá al menos una imagen válida para el producto.');
   }
 
+  const categorySlug = slugifyCategoryId(input.category || '');
+  if (!categorySlug || !/^[a-z0-9_-]+$/.test(categorySlug)) {
+    throw new Error('Ingresá un nombre válido para la categoría.');
+  }
+  const categoryLabel = clampString(
+    input.categoryLabel || getCategoryLabel(categorySlug),
+    60
+  );
+
   const payload: Record<string, unknown> = {
     id,
     code,
     name,
-    category: input.category,
-    categoryLabel: clampString(input.categoryLabel || getCategoryLabel(input.category), 60),
+    category: categorySlug,
+    categoryLabel: categoryLabel || categorySlug,
     colorName,
     swatchHex,
     shortDescription,

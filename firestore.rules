@@ -38,16 +38,10 @@ service cloud.firestore {
     }
 
     function isValidCategory(cat) {
-      return cat in [
-        'placas-pvc',
-        'pisos-autoadhesivos',
-        'paneles-wpc',
-        'terminaciones-wpc',
-        'accesorios-wpc',
-        'pisos-spc',
-        'zocalo-spc',
-        'wall-sticker'
-      ];
+      return cat is string
+        && cat.size() >= 1
+        && cat.size() <= 60
+        && cat.matches('^[a-z0-9_\\-]+$');
     }
 
     function isValidOptionalString(data, key, maxLen) {

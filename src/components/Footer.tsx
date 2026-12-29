@@ -1,11 +1,15 @@
-import { BRAND_INFO, CATEGORIES, CategoryId } from '../data/catalog';
+import { BRAND_INFO, CategoryId, Product, getAvailableCategories } from '../data/catalog';
 
 interface FooterProps {
+  products?: Product[];
   onSelectCategory: (cat: Exclude<CategoryId, 'todos'>) => void;
   onOpenAdmin: () => void;
 }
 
-export function Footer({ onSelectCategory, onOpenAdmin }: FooterProps) {
+export function Footer({ products = [], onSelectCategory, onOpenAdmin }: FooterProps) {
+  const categories = getAvailableCategories(products);
+  const splitIdx = Math.ceil(categories.length / 2);
+
   return (
     <footer className="border-t border-marble-line bg-obsidian text-white">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
@@ -33,7 +37,7 @@ export function Footer({ onSelectCategory, onOpenAdmin }: FooterProps) {
           <div>
             <h3 className="text-xs font-semibold text-white">Productos</h3>
             <ul className="mt-3 space-y-2 text-xs text-white/70">
-              {CATEGORIES.slice(0, 4).map((cat) => (
+              {categories.slice(0, splitIdx).map((cat) => (
                 <li key={cat.id}>
                   <button
                     type="button"
@@ -50,7 +54,7 @@ export function Footer({ onSelectCategory, onOpenAdmin }: FooterProps) {
           <div>
             <h3 className="text-xs font-semibold text-white">Más líneas</h3>
             <ul className="mt-3 space-y-2 text-xs text-white/70">
-              {CATEGORIES.slice(4).map((cat) => (
+              {categories.slice(splitIdx).map((cat) => (
                 <li key={cat.id}>
                   <button
                     type="button"
@@ -99,7 +103,7 @@ export function Footer({ onSelectCategory, onOpenAdmin }: FooterProps) {
 
         <div className="mt-10 flex flex-col justify-between gap-3 border-t border-white/15 pt-6 text-xs text-white/55 sm:flex-row sm:items-center">
           <p>
-            © {new Date().getFullYear()} {BRAND_INFO.name} · {BRAND_INFO.location}
+            © Todos los Derechos Reservados {BRAND_INFO.name} 2026 · {BRAND_INFO.location}
           </p>
           <div className="flex flex-wrap items-center gap-4">
             <span>Precios expresados en guaraníes (Gs.) con IVA incluido.</span>

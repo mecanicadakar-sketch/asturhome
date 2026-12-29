@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   User,
   onAuthStateChanged,
@@ -17,6 +17,7 @@ import {
   Percent,
   Plus,
   ReceiptText,
+  ScanBarcode,
   Search,
   ShieldAlert,
   Trash2,
@@ -24,9 +25,9 @@ import {
 } from 'lucide-react';
 import {
   BRAND_INFO,
-  CATEGORIES,
   CategoryId,
   PRODUCTS as DEFAULT_PRODUCTS,
+  getAvailableCategories,
 } from '../data/catalog';
 import {
   CatalogProduct,
@@ -52,6 +53,7 @@ import { formatGs, formatIvaRate } from '../utils/format';
 import { AdminClientsTab } from './AdminClientsTab';
 import { AdminProductForm } from './AdminProductForm';
 import { AdminPurchasesTab } from './AdminPurchasesTab';
+import { BarcodeScannerModal } from './BarcodeScannerModal';
 
 interface AdminPanelProps {
   ivaPercent: number;
@@ -92,6 +94,7 @@ export function AdminPanel({
   const [purchases, setPurchases] = useState<PurchaseRecord[]>([]);
   const [loadingCrm, setLoadingCrm] = useState(false);
   const [preselectedClientCode, setPreselectedClientCode] = useState<string | undefined>(undefined);
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   useEffect(() => {
     setIvaInput(String(ivaPercent));
@@ -286,6 +289,11 @@ export function AdminPanel({
     }
   };
 
+  const availableCategories = useMemo(
+    () => getAvailableCategories(products),
+    [products]
+  );
+
   const filtered = products.filter((p) => {
     const matchCat = catFilter === 'todos' || p.category === catFilter;
     if (!matchCat) return false;
@@ -439,7 +447,7 @@ export function AdminPanel({
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <h1 className="font-display text-3xl font-semibold text-obsidian">
+            <h1 className="title-float font-display text-3xl font-semibold text-obsidian">
               Panel de administración
             </h1>
             <p className="mt-1 text-sm text-stone-ink">
@@ -663,15 +671,26 @@ export function AdminPanel({
 
         {/* Filters */}
         <div className="mt-4 flex flex-col gap-3 rounded-lg border border-marble-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative flex-1 sm:max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-muted" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar código, nombre o color..."
-              className="h-10 w-full rounded-md border border-marble-line bg-alabaster pl-9 pr-3 text-sm text-obsidian focus:border-bronze focus:outline-none"
-            />
+          <div className="flex flex-1 items-center gap-2 sm:max-w-md">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-muted" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar código, nombre o color..."
+                className="h-10 w-full rounded-md border border-marble-line bg-alabaster pl-9 pr-3 text-sm text-obsidian focus:border-bronze focus:outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setScannerOpen(true)}
+              title="Buscar producto escaneando código de barras o QR"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-marble-line bg-alabaster px-3 text-xs font-semibold text-obsidian transition-colors hover:border-bronze hover:bg-bronze-soft"
+            >
+              <ScanBarcode className="h-4 w-4 text-bronze-dark" />
+              <span className="hidden sm:inline">Escanear</span>
+            </button>
           </div>
 
           <div className="flex items-center gap-3">
@@ -682,7 +701,7 @@ export function AdminPanel({
               className="h-10 rounded-md border border-marble-line bg-alabaster px-3 text-xs font-medium text-obsidian focus:border-bronze focus:outline-none"
             >
               <option value="todos">Todas las categorías</option>
-              {CATEGORIES.map((cat) => (
+              {availableCategories.map((cat) => (
                 <option key={cat.id} value={cat.id}>
                   {cat.title}
                 </option>
@@ -890,6 +909,7 @@ export function AdminPanel({
       {editingProduct !== undefined && (
         <AdminProductForm
           product={editingProduct}
+          availableCategories={availableCategories}
           ivaPercent={ivaPercent}
           onClose={() => setEditingProduct(undefined)}
           onSaved={() => {
@@ -941,6 +961,18 @@ export function AdminPanel({
           </div>
         </div>
       )}
+
+      <BarcodeScannerModal
+        open={scannerOpen}
+        title="Buscar producto por código"
+        onClose={() => setScannerOpen(false)}
+        onDetected={(scanned) => {
+          setScannerOpen(false);
+          setCatFilter('todos');
+          setSearch(scanned);
+          showNotice(`Código escaneado: ${scanned}`);
+        }}
+      />
     </div>
   );
 }

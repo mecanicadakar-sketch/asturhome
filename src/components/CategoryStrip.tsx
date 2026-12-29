@@ -1,25 +1,30 @@
+import { useMemo } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { CATEGORIES, CategoryId, PriceTier } from '../data/catalog';
+import { CategoryId, PriceTier, Product, getAvailableCategories } from '../data/catalog';
 import { formatGs } from '../utils/format';
+import { ScrollToTopButton } from './ScrollToTopButton';
 
 interface CategoryStripProps {
+  products?: Product[];
   priceTier: PriceTier;
   activeCategory: CategoryId;
   onSelectCategory: (category: Exclude<CategoryId, 'todos'>) => void;
 }
 
 export function CategoryStrip({
+  products = [],
   priceTier,
   activeCategory,
   onSelectCategory,
 }: CategoryStripProps) {
+  const categories = useMemo(() => getAvailableCategories(products), [products]);
   return (
     <section id="categorias" className="border-b border-marble-line bg-white py-16 lg:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="text-xs font-medium text-stone-muted">Líneas de producto</p>
-            <h2 className="mt-1.5 font-display text-3xl font-semibold tracking-tight text-obsidian sm:text-4xl">
+            <h2 className="title-float mt-1.5 font-display text-3xl font-semibold tracking-tight text-obsidian sm:text-4xl">
               Explorá por categoría
             </h2>
           </div>
@@ -33,7 +38,7 @@ export function CategoryStrip({
         </div>
 
         <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {CATEGORIES.map((category) => {
+          {categories.map((category) => {
             const price =
               priceTier === 'distribuidor'
                 ? category.startingDistributorPrice
@@ -79,6 +84,8 @@ export function CategoryStrip({
             );
           })}
         </div>
+
+        <ScrollToTopButton />
       </div>
     </section>
   );

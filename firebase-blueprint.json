@@ -26,17 +26,10 @@
         },
         "category": {
           "type": "string",
-          "enum": [
-            "placas-pvc",
-            "pisos-autoadhesivos",
-            "paneles-wpc",
-            "terminaciones-wpc",
-            "accesorios-wpc",
-            "pisos-spc",
-            "zocalo-spc",
-            "wall-sticker"
-          ],
-          "description": "Categoría principal del catálogo"
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^[a-z0-9_\\-]+$",
+          "description": "Identificador slug de la categoría del catálogo (base o personalizada)"
         },
         "categoryLabel": {
           "type": "string",

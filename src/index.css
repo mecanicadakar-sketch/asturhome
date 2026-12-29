@@ -41,6 +41,20 @@
   }
 }
 
+@layer utilities {
+  .title-float {
+    text-shadow:
+      0 2px 3px rgba(24, 23, 21, 0.14),
+      0 10px 20px rgba(24, 23, 21, 0.18);
+  }
+
+  .title-float-hero {
+    text-shadow:
+      0 3px 5px rgba(24, 23, 21, 0.16),
+      0 14px 26px rgba(24, 23, 21, 0.22);
+  }
+}
+
 @keyframes bookTurnRight {
   from {
     opacity: 0;

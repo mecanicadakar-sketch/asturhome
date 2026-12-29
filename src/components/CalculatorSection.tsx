@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Calculator, Check, Plus } from 'lucide-react';
 import { PriceTier, Product } from '../data/catalog';
 import { formatGs, formatNumberEs } from '../utils/format';
+import { ScrollToTopButton } from './ScrollToTopButton';
 
 interface CalculatorSectionProps {
   products: Product[];
@@ -258,7 +259,7 @@ export function CalculatorSection({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
           <p className="text-xs font-medium text-stone-muted">Herramienta de presupuesto</p>
-          <h2 className="mt-1.5 font-display text-3xl font-semibold tracking-tight text-obsidian sm:text-4xl">
+          <h2 className="title-float mt-1.5 font-display text-3xl font-semibold tracking-tight text-obsidian sm:text-4xl">
             Calculadora de materiales
           </h2>
           <p className="mt-2 text-sm text-stone-ink">
@@ -536,6 +537,8 @@ export function CalculatorSection({
             </div>
           </div>
         </div>
+
+        <ScrollToTopButton />
       </div>
     </section>
   );
