@@ -13,7 +13,7 @@ const VALUE_STRIP = [
   },
   {
     title: 'Precios con IVA incluido',
-    detail: 'Tarifas claras al público y lista exclusiva para distribuidores.',
+    detail: 'Tarifas claras al público y lista distribuidor (compra mínima: 10 cajas).',
   },
   {
     title: 'Envíos a todo el país',

@@ -183,7 +183,9 @@ export function ProductDetailModal({
                 >
                   {formatGs(unitDistributor)}
                 </p>
-                <p className="text-[11px] text-stone-muted">por {product.unitLabel} con IVA</p>
+                <p className="text-[11px] text-stone-muted">
+                  por {product.unitLabel} con IVA · Mín. 10 cajas
+                </p>
               </div>
             </div>
 

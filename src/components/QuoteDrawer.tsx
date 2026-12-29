@@ -237,6 +237,11 @@ export function QuoteDrawer({
               Lista Distribuidor
             </button>
           </div>
+          {priceTier === 'distribuidor' && (
+            <p className="mt-2 text-center text-[11px] font-medium text-bronze-dark">
+              Compra mínima para lista distribuidor: 10 cajas.
+            </p>
+          )}
         </div>
 
         {/* Content */}

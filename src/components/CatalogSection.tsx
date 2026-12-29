@@ -99,6 +99,11 @@ export function CatalogSection({
                 Distribuidor (IVA incl.)
               </button>
             </div>
+            {priceTier === 'distribuidor' && (
+              <p className="text-[11px] font-medium text-bronze-dark">
+                Compra mínima distribuidor: 10 cajas.
+              </p>
+            )}
           </div>
         </div>
 

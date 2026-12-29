@@ -430,7 +430,10 @@ export function CalculatorSection({
                 <Calculator className="h-4 w-4 text-bronze" />
                 <span>
                   Estimación · Lista{' '}
-                  {priceTier === 'distribuidor' ? 'Distribuidor' : 'Público'} (IVA incl.)
+                  {priceTier === 'distribuidor'
+                    ? 'Distribuidor (mín. 10 cajas)'
+                    : 'Público'}{' '}
+                  (IVA incl.)
                 </span>
               </div>
 

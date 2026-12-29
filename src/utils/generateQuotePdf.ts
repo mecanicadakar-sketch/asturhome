@@ -151,7 +151,8 @@ export async function generateQuotePdf(
 
   // Price Tier Callout Box (right)
   const badgeW = 62;
-  const badgeH = 14;
+  const isDistributorTier = priceTier === 'distribuidor';
+  const badgeH = isDistributorTier ? 17.5 : 14;
   const badgeX = pageWidth - marginX - badgeW;
   doc.setFillColor(...COLORS.bronzeSoft);
   doc.setDrawColor(...COLORS.bronze);
@@ -175,8 +176,16 @@ export async function generateQuotePdf(
       align: 'center',
     }
   );
+  if (isDistributorTier) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.2);
+    doc.setTextColor(...COLORS.bronze);
+    doc.text('Compra mínima: 10 cajas', badgeX + badgeW / 2, cursorY + 13, {
+      align: 'center',
+    });
+  }
 
-  cursorY += 18;
+  cursorY += isDistributorTier ? 20.5 : 18;
 
   // Customer info block
   const hasCustomerDetails =

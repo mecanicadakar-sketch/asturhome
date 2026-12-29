@@ -108,6 +108,9 @@ export function DistributorContact({
                 Trabajamos con clientes particulares, arquitectos, constructoras y revendedores en todo Paraguay. Todas las tarifas del catálogo están expresadas en guaraníes{' '}
                 {ivaPercent > 0 ? `con IVA ${formatIvaRate(ivaPercent)} incluido.` : 'exentas de IVA.'}
               </p>
+              <p className="mt-3 rounded-md border border-bronze/35 bg-bronze-soft px-3.5 py-2.5 text-xs font-semibold text-obsidian">
+                Lista Distribuidor: compra mínima de 10 cajas.
+              </p>
 
               <div className="mt-6 flex flex-wrap gap-3">
                 <button

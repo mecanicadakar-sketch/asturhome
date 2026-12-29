@@ -67,7 +67,10 @@ export function buildQuoteMessage(
   },
   ivaPercent = 10
 ): string {
-  const tierLabel = tier === 'distribuidor' ? 'Distribuidor' : 'Público';
+  const tierLabel =
+    tier === 'distribuidor'
+      ? 'Distribuidor (compra mínima: 10 cajas)'
+      : 'Público';
   const ivaText = ivaPercent > 0 ? `IVA ${formatIvaRate(ivaPercent)} incluido` : 'exento de IVA';
   const lines: string[] = [
     `Hola AsturHome, quiero solicitar presupuesto (Lista ${tierLabel}, precios con ${ivaText}):`,
