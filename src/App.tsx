@@ -253,10 +253,12 @@ function StorefrontApp() {
           onCategoryChange={setActiveCategory}
           priceTier={priceTier}
           onPriceTierChange={setPriceTier}
+          ivaPercent={ivaPercent}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onOpenDetail={setSelectedProduct}
           onQuickAdd={(product) => handleAddToQuote(product, 1)}
+          onOpenBook={() => setBookOpen(true)}
         />
 
         <CalculatorSection

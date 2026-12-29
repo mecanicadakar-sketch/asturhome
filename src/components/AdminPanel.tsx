@@ -19,6 +19,7 @@ import {
   ReceiptText,
   ScanBarcode,
   Search,
+  Send,
   ShieldAlert,
   Trash2,
   Users,
@@ -54,6 +55,7 @@ import { AdminClientsTab } from './AdminClientsTab';
 import { AdminProductForm } from './AdminProductForm';
 import { AdminPurchasesTab } from './AdminPurchasesTab';
 import { BarcodeScannerModal } from './BarcodeScannerModal';
+import { SendCatalogModal } from './SendCatalogModal';
 
 interface AdminPanelProps {
   ivaPercent: number;
@@ -95,6 +97,7 @@ export function AdminPanel({
   const [loadingCrm, setLoadingCrm] = useState(false);
   const [preselectedClientCode, setPreselectedClientCode] = useState<string | undefined>(undefined);
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [sendCatalogOpen, setSendCatalogOpen] = useState(false);
 
   useEffect(() => {
     setIvaInput(String(ivaPercent));
@@ -693,7 +696,7 @@ export function AdminPanel({
             </button>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <select
               value={catFilter}
               onChange={(e) => setCatFilter(e.target.value as CategoryId)}
@@ -710,6 +713,14 @@ export function AdminPanel({
             <span className="text-xs tabular-nums text-stone-muted whitespace-nowrap">
               {filtered.length} de {products.length}
             </span>
+            <button
+              type="button"
+              onClick={() => setSendCatalogOpen(true)}
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-bronze/40 bg-bronze-soft/70 px-3 text-xs font-semibold text-obsidian transition-colors hover:border-bronze hover:bg-bronze-soft whitespace-nowrap"
+            >
+              <Send className="h-3.5 w-3.5 text-bronze-dark" />
+              <span>Enviar catálogo</span>
+            </button>
           </div>
         </div>
 
@@ -972,6 +983,36 @@ export function AdminPanel({
           setSearch(scanned);
           showNotice(`Código escaneado: ${scanned}`);
         }}
+      />
+
+      <SendCatalogModal
+        open={sendCatalogOpen}
+        allProducts={
+          products.filter((p) => p.active).length > 0
+            ? products.filter((p) => p.active)
+            : DEFAULT_PRODUCTS
+        }
+        filteredProducts={
+          filtered.filter((p) => p.active).length > 0
+            ? filtered.filter((p) => p.active)
+            : undefined
+        }
+        filteredScopeLabel={
+          search.trim()
+            ? `Resultados para "${search.trim()}"`
+            : catFilter !== 'todos'
+              ? availableCategories.find((c) => c.id === catFilter)?.title
+              : undefined
+        }
+        initialPriceTier="publico"
+        ivaPercent={ivaPercent}
+        adminClients={clients.map((c) => ({
+          id: c.id,
+          code: c.code,
+          name: c.name,
+          phone: c.phone,
+        }))}
+        onClose={() => setSendCatalogOpen(false)}
       />
     </div>
   );

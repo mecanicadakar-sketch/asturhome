@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { Search, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Search, Send, X } from 'lucide-react';
 import {
   CategoryId,
   PriceTier,
@@ -8,6 +8,7 @@ import {
 } from '../data/catalog';
 import { ProductCard } from './ProductCard';
 import { ScrollToTopButton } from './ScrollToTopButton';
+import { SendCatalogModal } from './SendCatalogModal';
 
 interface CatalogSectionProps {
   products: Product[];
@@ -15,10 +16,12 @@ interface CatalogSectionProps {
   onCategoryChange: (cat: CategoryId) => void;
   priceTier: PriceTier;
   onPriceTierChange: (tier: PriceTier) => void;
+  ivaPercent: number;
   searchQuery: string;
   onSearchChange: (q: string) => void;
   onOpenDetail: (product: Product) => void;
   onQuickAdd: (product: Product) => void;
+  onOpenBook?: () => void;
 }
 
 export function CatalogSection({
@@ -27,11 +30,14 @@ export function CatalogSection({
   onCategoryChange,
   priceTier,
   onPriceTierChange,
+  ivaPercent,
   searchQuery,
   onSearchChange,
   onOpenDetail,
   onQuickAdd,
+  onOpenBook,
 }: CatalogSectionProps) {
+  const [sendModalOpen, setSendModalOpen] = useState(false);
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
   const filteredProducts = products.filter((p) => {
@@ -61,6 +67,12 @@ export function CatalogSection({
     activeCategory === 'todos'
       ? null
       : availableCategories.find((c) => c.id === activeCategory);
+
+  const filteredScopeLabel = normalizedQuery
+    ? `Resultados para "${searchQuery.trim()}"`
+    : activeCategoryMeta
+      ? activeCategoryMeta.title
+      : undefined;
 
   return (
     <section id="catalogo" className="border-b border-marble-line bg-alabaster py-16 lg:py-20">
@@ -162,11 +174,22 @@ export function CatalogSection({
           </div>
         </div>
 
-        {/* Results count */}
-        <p className="mt-5 text-xs text-stone-muted tabular-nums">
-          Mostrando {filteredProducts.length}{' '}
-          {filteredProducts.length === 1 ? 'producto' : 'productos'}
-        </p>
+        {/* Results count & Send catalog action */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-stone-muted tabular-nums">
+            Mostrando {filteredProducts.length}{' '}
+            {filteredProducts.length === 1 ? 'producto' : 'productos'}
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setSendModalOpen(true)}
+            className="inline-flex min-h-[38px] items-center gap-2 rounded-md border border-bronze/40 bg-white px-4 py-1.5 text-xs font-semibold text-obsidian shadow-xs transition-colors hover:border-bronze hover:bg-bronze-soft"
+          >
+            <Send className="h-3.5 w-3.5 shrink-0 text-bronze-dark" />
+            <span>Enviar catálogo al cliente</span>
+          </button>
+        </div>
 
         {/* Product Grid */}
         {filteredProducts.length > 0 ? (
@@ -204,6 +227,17 @@ export function CatalogSection({
 
         <ScrollToTopButton />
       </div>
+
+      <SendCatalogModal
+        open={sendModalOpen}
+        allProducts={products}
+        filteredProducts={filteredProducts}
+        filteredScopeLabel={filteredScopeLabel}
+        initialPriceTier={priceTier}
+        ivaPercent={ivaPercent}
+        onOpenBook={onOpenBook}
+        onClose={() => setSendModalOpen(false)}
+      />
     </section>
   );
 }

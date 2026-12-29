@@ -53,6 +53,55 @@ export function buildWhatsAppLink(message: string): string {
   return `https://wa.me/${BRAND_INFO.whatsappNumber}?text=${encodeURIComponent(message)}`;
 }
 
+export function normalizeWhatsAppPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('00')) return digits.slice(2);
+  if (digits.startsWith('595')) return digits;
+  if (digits.startsWith('09') && digits.length === 10) return `595${digits.slice(1)}`;
+  if (digits.startsWith('9') && digits.length === 9) return `595${digits}`;
+  return digits;
+}
+
+export function buildWhatsAppToClientLink(phone: string, message: string): string {
+  const normalized = normalizeWhatsAppPhone(phone);
+  const encoded = encodeURIComponent(message);
+  return normalized
+    ? `https://wa.me/${normalized}?text=${encoded}`
+    : `https://wa.me/?text=${encoded}`;
+}
+
+export function buildCatalogShareMessage(options: {
+  catalogUrl: string;
+  priceTier: PriceTier;
+  scopeLabel: string;
+  productCount: number;
+  ivaPercent: number;
+  customerName?: string;
+}): string {
+  const greeting = options.customerName?.trim()
+    ? `Hola ${options.customerName.trim()}, `
+    : 'Hola, ';
+  const tierLabel =
+    options.priceTier === 'distribuidor'
+      ? 'Lista Distribuidor (compra mínima: 10 cajas)'
+      : 'Lista Público';
+  const ivaLabel =
+    options.ivaPercent > 0
+      ? `IVA ${formatIvaRate(options.ivaPercent)} incluido`
+      : 'exento de IVA';
+
+  const lines = [
+    `${greeting}te compartimos el catálogo actualizado de *${BRAND_INFO.name}* (${options.scopeLabel}, ${options.productCount} ${options.productCount === 1 ? 'producto' : 'productos'}).`,
+    `Precios: ${tierLabel} · ${ivaLabel}.`,
+    '',
+    `Ver catálogo online: ${options.catalogUrl}`,
+    '',
+    `Consultas y pedidos: ${BRAND_INFO.phoneDisplay} · ${BRAND_INFO.shipping}.`,
+  ];
+  return lines.join('\n');
+}
+
 export function buildQuoteMessage(
   items: QuoteItem[],
   tier: PriceTier,
