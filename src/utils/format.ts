@@ -15,6 +15,19 @@ export interface QuoteItem {
   quantity: number;
 }
 
+export type DeliveryType =
+  | 'retiro'
+  | 'retiro-sucursal'
+  | 'domicilio'
+  | 'envio';
+
+export const DELIVERY_TYPE_LABELS: Record<DeliveryType, string> = {
+  retiro: 'Retiro en Asunción',
+  'retiro-sucursal': 'Retiro de sucursal',
+  domicilio: 'Entrega a domicilio',
+  envio: 'Envío a todo el país',
+};
+
 export function formatGs(amount: number): string {
   const rounded = Math.round(amount);
   return `Gs. ${rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
@@ -135,7 +148,7 @@ export function buildQuoteMessage(
     rucOrCi?: string;
     phone?: string;
     city: string;
-    deliveryType: 'retiro' | 'envio';
+    deliveryType: DeliveryType;
     notes: string;
   },
   ivaPercent = 10
@@ -162,15 +175,7 @@ export function buildQuoteMessage(
   });
 
   lines.push('');
-  lines.push(
-    ivaPercent > 0
-      ? `Total estimado (IVA ${formatIvaRate(ivaPercent)} incl.): ${formatGs(total)}`
-      : `Total estimado (sin IVA): ${formatGs(total)}`
-  );
-  if (ivaPercent > 0) {
-    const { ivaAmount } = getIvaBreakdown(total, ivaPercent);
-    lines.push(`Liquidación IVA ${formatIvaRate(ivaPercent)} incluido: ${formatGs(ivaAmount)}`);
-  }
+  lines.push(`Total estimado: ${formatGs(total)}`);
 
   if (customer.clientCode?.trim()) lines.push(`Código de cliente: ${customer.clientCode.trim().toUpperCase()}`);
   if (customer.name.trim()) lines.push(`Nombre: ${customer.name.trim()}`);
@@ -178,7 +183,7 @@ export function buildQuoteMessage(
   if (customer.phone?.trim()) lines.push(`Teléfono: ${customer.phone.trim()}`);
   if (customer.city.trim()) lines.push(`Ciudad / Barrio: ${customer.city.trim()}`);
   lines.push(
-    `Entrega: ${customer.deliveryType === 'envio' ? 'Envío al interior / domicilio' : 'Retiro en Asunción'}`
+    `Entrega: ${DELIVERY_TYPE_LABELS[customer.deliveryType] || DELIVERY_TYPE_LABELS.retiro}`
   );
   if (customer.notes.trim()) lines.push(`Notas: ${customer.notes.trim()}`);
 

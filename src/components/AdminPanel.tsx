@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   User,
   onAuthStateChanged,
@@ -7,6 +7,8 @@ import {
 } from 'firebase/auth';
 import {
   ArrowLeft,
+  BellRing,
+  ClipboardList,
   Database,
   Eye,
   EyeOff,
@@ -50,8 +52,14 @@ import {
   googleProvider,
   isAuthorizedAdmin,
 } from '../firebase/config';
+import {
+  OrderRecord,
+  subscribeOrdersForAdmin,
+} from '../firebase/orderService';
 import { formatGs, formatIvaRate } from '../utils/format';
+import { playNewOrderChime } from '../utils/orderAlertSound';
 import { AdminClientsTab } from './AdminClientsTab';
+import { AdminOrdersTab } from './AdminOrdersTab';
 import { AdminProductForm } from './AdminProductForm';
 import { AdminPurchasesTab } from './AdminPurchasesTab';
 import { BarcodeScannerModal } from './BarcodeScannerModal';
@@ -91,13 +99,17 @@ export function AdminPanel({
   const [ivaInput, setIvaInput] = useState<string>(() => String(ivaPercent));
   const [savingIva, setSavingIva] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'catalogo' | 'clientes' | 'compras'>('catalogo');
+  const [activeTab, setActiveTab] = useState<'catalogo' | 'pedidos' | 'clientes' | 'compras'>('catalogo');
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [purchases, setPurchases] = useState<PurchaseRecord[]>([]);
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
   const [loadingCrm, setLoadingCrm] = useState(false);
   const [preselectedClientCode, setPreselectedClientCode] = useState<string | undefined>(undefined);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [sendCatalogOpen, setSendCatalogOpen] = useState(false);
+  const [liveOrderAlert, setLiveOrderAlert] = useState<string | null>(null);
+  const knownOrderIdsRef = useRef<Set<string> | null>(null);
 
   useEffect(() => {
     setIvaInput(String(ivaPercent));
@@ -153,6 +165,48 @@ export function AdminPanel({
     }
   }, [authReady, authorized, loadProducts, loadCrmData]);
 
+  useEffect(() => {
+    if (!authReady || !authorized) {
+      setOrders([]);
+      knownOrderIdsRef.current = null;
+      return;
+    }
+    setLoadingOrders(true);
+    const unsub = subscribeOrdersForAdmin(
+      (nextOrders) => {
+        setLoadingOrders(false);
+        const prevIds = knownOrderIdsRef.current;
+        if (prevIds !== null) {
+          const fresh = nextOrders.filter(
+            (o) => o.status === 'nuevo' && !prevIds.has(o.id)
+          );
+          if (fresh.length > 0) {
+            const latest = fresh[0];
+            playNewOrderChime();
+            setLiveOrderAlert(
+              `Nuevo pedido recibido: ${latest.orderNumber}${
+                latest.customerName ? ` — ${latest.customerName}` : ''
+              } (${formatGs(latest.total)})`
+            );
+            window.setTimeout(() => setLiveOrderAlert(null), 6500);
+          }
+        }
+        knownOrderIdsRef.current = new Set(nextOrders.map((o) => o.id));
+        setOrders(nextOrders);
+      },
+      (err) => {
+        setLoadingOrders(false);
+        setListError(err.message);
+      }
+    );
+    return unsub;
+  }, [authReady, authorized]);
+
+  const newOrdersCount = useMemo(
+    () => orders.filter((o) => o.status === 'nuevo').length,
+    [orders]
+  );
+
   const showNotice = (msg: string) => {
     setNotice(msg);
     setTimeout(() => setNotice(null), 2600);
@@ -197,6 +251,8 @@ export function AdminPanel({
     setProducts([]);
     setClients([]);
     setPurchases([]);
+    setOrders([]);
+    knownOrderIdsRef.current = null;
     setActiveTab('catalogo');
   };
 
@@ -514,6 +570,30 @@ export function AdminPanel({
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === 'pedidos'}
+            onClick={() => setActiveTab('pedidos')}
+            className={`relative inline-flex min-h-[42px] shrink-0 items-center gap-1.5 px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap sm:gap-2 sm:px-4 sm:text-sm ${
+              activeTab === 'pedidos'
+                ? 'text-obsidian after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-bronze'
+                : 'text-stone-muted hover:text-obsidian'
+            }`}
+          >
+            <ClipboardList className="h-4 w-4" />
+            <span>Pedidos</span>
+            {newOrdersCount > 0 ? (
+              <span className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-bronze px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums text-white">
+                {newOrdersCount}
+              </span>
+            ) : (
+              <span className="text-xs font-normal tabular-nums text-stone-muted">
+                ({orders.length})
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === 'clientes'}
             onClick={() => setActiveTab('clientes')}
             className={`relative inline-flex min-h-[42px] shrink-0 items-center gap-1.5 px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap sm:gap-2 sm:px-4 sm:text-sm ${
@@ -548,6 +628,50 @@ export function AdminPanel({
           </button>
         </div>
 
+        {newOrdersCount > 0 && activeTab !== 'pedidos' && (
+          <div className="mt-5 flex flex-col gap-3 rounded-lg border border-bronze/60 bg-bronze-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5 text-xs font-medium text-obsidian">
+              <BellRing className="h-4 w-4 shrink-0 text-bronze-dark" />
+              <span>
+                Tenés{' '}
+                <strong className="tabular-nums">{newOrdersCount}</strong>{' '}
+                {newOrdersCount === 1
+                  ? 'pedido nuevo esperando respuesta.'
+                  : 'pedidos nuevos esperando respuesta.'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('pedidos')}
+              className="inline-flex min-h-[34px] shrink-0 items-center justify-center rounded-md bg-obsidian px-3.5 text-xs font-semibold text-white transition-colors hover:bg-bronze"
+            >
+              Ver pedidos
+            </button>
+          </div>
+        )}
+
+        {liveOrderAlert && (
+          <div
+            role="alert"
+            className="mt-4 flex items-center justify-between gap-3 rounded-md border border-bronze bg-obsidian px-4 py-3 text-xs font-medium text-white shadow-md"
+          >
+            <div className="flex items-center gap-2">
+              <BellRing className="h-4 w-4 shrink-0 text-bronze" />
+              <span>{liveOrderAlert}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setLiveOrderAlert(null);
+                setActiveTab('pedidos');
+              }}
+              className="shrink-0 underline decoration-white/40 underline-offset-2 hover:text-bronze-soft"
+            >
+              Abrir
+            </button>
+          </div>
+        )}
+
         {notice && (
           <div className="mt-5 rounded-md border border-bronze/40 bg-bronze-soft px-4 py-3 text-xs font-medium text-obsidian">
             {notice}
@@ -558,6 +682,17 @@ export function AdminPanel({
           <div className="mt-5 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800">
             {listError}
           </div>
+        )}
+
+        {activeTab === 'pedidos' && (
+          <AdminOrdersTab
+            orders={orders}
+            clients={clients}
+            loading={loadingOrders}
+            onCrmChanged={loadCrmData}
+            onNotice={showNotice}
+            onError={(msg) => setListError(msg)}
+          />
         )}
 
         {activeTab === 'clientes' && (

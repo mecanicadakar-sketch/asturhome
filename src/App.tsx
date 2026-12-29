@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Check, MessageCircle } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { BellRing, Check, MessageCircle } from 'lucide-react';
 import { AdminPanel } from './components/AdminPanel';
 import { CalculatorSection } from './components/CalculatorSection';
 import { CatalogBookModal } from './components/CatalogBookModal';
@@ -19,12 +20,15 @@ import {
   Product,
   ProductVariant,
 } from './data/catalog';
+import { auth, isAuthorizedAdmin } from './firebase/config';
 import {
   DEFAULT_IVA_PERCENT,
   fetchPublicCatalog,
   fetchStoreIvaPercent,
 } from './firebase/catalogService';
+import { subscribeNewOrdersCountForAdmin } from './firebase/orderService';
 import { QuoteItem, buildWhatsAppLink } from './utils/format';
+import { playNewOrderChime } from './utils/orderAlertSound';
 
 const STORAGE_QUOTE_KEY = 'asturhome_quote_v1';
 const STORAGE_TIER_KEY = 'asturhome_tier_v1';
@@ -84,6 +88,44 @@ function StorefrontApp() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [bookOpen, setBookOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [isStoreAdmin, setIsStoreAdmin] = useState(false);
+  const [pendingOrdersCount, setPendingOrdersCount] = useState(0);
+  const [storeOrderAlert, setStoreOrderAlert] = useState<string | null>(null);
+  const prevPendingCountRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (user) => {
+      setIsStoreAdmin(isAuthorizedAdmin(user));
+    });
+    return unsub;
+  }, []);
+
+  useEffect(() => {
+    if (!isStoreAdmin || view === 'admin') {
+      if (!isStoreAdmin) {
+        setPendingOrdersCount(0);
+        prevPendingCountRef.current = null;
+      }
+      return;
+    }
+    const unsub = subscribeNewOrdersCountForAdmin((count, latestNum) => {
+      if (
+        prevPendingCountRef.current !== null &&
+        count > prevPendingCountRef.current
+      ) {
+        playNewOrderChime();
+        setStoreOrderAlert(
+          latestNum
+            ? `Nuevo pedido recibido (${latestNum})`
+            : 'Nuevo pedido recibido'
+        );
+        window.setTimeout(() => setStoreOrderAlert(null), 6000);
+      }
+      prevPendingCountRef.current = count;
+      setPendingOrdersCount(count);
+    });
+    return unsub;
+  }, [isStoreAdmin, view]);
 
   const loadLiveCatalog = useCallback(async () => {
     try {
@@ -263,6 +305,7 @@ function StorefrontApp() {
     <div className="min-h-screen bg-white text-obsidian">
       <Header
         quoteCount={quoteItems.length}
+        pendingOrdersCount={pendingOrdersCount}
         onOpenQuote={() => setDrawerOpen(true)}
         onOpenAdmin={handleOpenAdmin}
       />
@@ -354,6 +397,27 @@ function StorefrontApp() {
           WhatsApp
         </span>
       </a>
+
+      {/* Real-time new order toast for signed-in admin browsing storefront */}
+      {storeOrderAlert && view === 'store' && (
+        <div
+          role="alert"
+          className="fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2.5 rounded-md border border-bronze bg-obsidian px-4 py-2.5 text-xs font-medium text-white shadow-xl"
+        >
+          <BellRing className="h-4 w-4 shrink-0 text-bronze" />
+          <span className="whitespace-nowrap">{storeOrderAlert}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setStoreOrderAlert(null);
+              handleOpenAdmin();
+            }}
+            className="ml-1 underline decoration-white/40 underline-offset-2 hover:text-bronze-soft whitespace-nowrap"
+          >
+            Ver pedido
+          </button>
+        </div>
+      )}
 
       {/* Inline non-blocking feedback toast */}
       {toastMsg && (

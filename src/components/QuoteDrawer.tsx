@@ -20,14 +20,16 @@ import {
   ClientRecord,
   fetchClientByCodeForAdmin,
 } from '../firebase/crmService';
+import { submitOrderRequest } from '../firebase/orderService';
 import {
+  DELIVERY_TYPE_LABELS,
+  DeliveryType,
   QuoteItem,
   buildQuoteMessage,
   buildWhatsAppLink,
   formatGs,
   formatIvaRate,
   getItemUnitPrice,
-  getIvaBreakdown,
 } from '../utils/format';
 import { generateQuotePdf } from '../utils/generateQuotePdf';
 
@@ -59,10 +61,11 @@ export function QuoteDrawer({
   const [rucOrCi, setRucOrCi] = useState('');
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('');
-  const [deliveryType, setDeliveryType] = useState<'retiro' | 'envio'>('retiro');
+  const [deliveryType, setDeliveryType] = useState<DeliveryType>('retiro');
   const [notes, setNotes] = useState('');
   const [copied, setCopied] = useState(false);
   const [pdfStatus, setPdfStatus] = useState<'idle' | 'loading' | 'done'>('idle');
+  const [orderSentNotice, setOrderSentNotice] = useState<string | null>(null);
 
   const [isAdmin, setIsAdmin] = useState(false);
   const [lookingUpClient, setLookingUpClient] = useState(false);
@@ -70,7 +73,10 @@ export function QuoteDrawer({
   const [lookupError, setLookupError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setOrderSentNotice(null);
+      return;
+    }
     const unsub = onAuthStateChanged(auth, (user) => {
       setIsAdmin(isAuthorizedAdmin(user));
     });
@@ -129,11 +135,26 @@ export function QuoteDrawer({
     setCity('');
   };
 
+  const handleResetQuoteAndForm = (sentMessage: string | null = null) => {
+    setLoadedClient(null);
+    setLookupError(null);
+    setClientCode('');
+    setName('');
+    setRucOrCi('');
+    setPhone('');
+    setCity('');
+    setDeliveryType('retiro');
+    setNotes('');
+    setCopied(false);
+    setPdfStatus('idle');
+    setOrderSentNotice(sentMessage);
+    onClearAll();
+  };
+
   const subtotal = items.reduce(
     (acc, item) => acc + getItemUnitPrice(item, priceTier) * item.quantity,
     0
   );
-  const { ivaAmount } = getIvaBreakdown(subtotal, ivaPercent);
 
   const customerPayload = {
     clientCode: clientCode.trim() ? clientCode.trim().toUpperCase() : undefined,
@@ -248,6 +269,15 @@ export function QuoteDrawer({
         <div className="flex-1 overflow-y-auto px-6 py-5">
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center py-12 text-center">
+              {orderSentNotice ? (
+                <div className="mb-4 flex max-w-xs items-start gap-2.5 rounded-lg border border-bronze/40 bg-bronze-soft px-4 py-3 text-left text-xs text-obsidian">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-bronze-dark" />
+                  <p className="leading-relaxed">
+                    <span className="font-semibold">Pedido enviado por WhatsApp.</span>{' '}
+                    {orderSentNotice}
+                  </p>
+                </div>
+              ) : null}
               <p className="text-sm font-semibold text-obsidian">Tu lista está vacía</p>
               <p className="mt-1 max-w-xs text-xs leading-relaxed text-stone-muted">
                 Agregá productos desde el catálogo o usá la calculadora de materiales para armar tu presupuesto y enviarlo por WhatsApp.
@@ -428,6 +458,13 @@ export function QuoteDrawer({
                   className="h-10 w-full rounded-md border border-marble-line px-3 text-sm text-obsidian placeholder:text-stone-muted focus:border-bronze focus:outline-none"
                 />
                 <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="Teléfono o WhatsApp (ej. 0981 123 456)"
+                  className="h-10 w-full rounded-md border border-marble-line px-3 text-sm text-obsidian placeholder:text-stone-muted focus:border-bronze focus:outline-none"
+                />
+                <input
                   type="text"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
@@ -435,28 +472,27 @@ export function QuoteDrawer({
                   className="h-10 w-full rounded-md border border-marble-line px-3 text-sm text-obsidian placeholder:text-stone-muted focus:border-bronze focus:outline-none"
                 />
                 <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setDeliveryType('retiro')}
-                    className={`min-h-[38px] rounded-md border text-xs font-medium transition-colors ${
-                      deliveryType === 'retiro'
-                        ? 'border-obsidian bg-obsidian text-white'
-                        : 'border-marble-line text-stone-ink hover:border-obsidian/40'
-                    }`}
-                  >
-                    Retiro en Asunción
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeliveryType('envio')}
-                    className={`min-h-[38px] rounded-md border text-xs font-medium transition-colors ${
-                      deliveryType === 'envio'
-                        ? 'border-obsidian bg-obsidian text-white'
-                        : 'border-marble-line text-stone-ink hover:border-obsidian/40'
-                    }`}
-                  >
-                    Envío a todo el país
-                  </button>
+                  {(
+                    [
+                      'retiro',
+                      'retiro-sucursal',
+                      'domicilio',
+                      'envio',
+                    ] as DeliveryType[]
+                  ).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => setDeliveryType(option)}
+                      className={`min-h-[38px] rounded-md border px-2 py-1.5 text-xs font-medium transition-colors ${
+                        deliveryType === option
+                          ? 'border-obsidian bg-obsidian text-white'
+                          : 'border-marble-line text-stone-ink hover:border-obsidian/40'
+                      }`}
+                    >
+                      {DELIVERY_TYPE_LABELS[option]}
+                    </button>
+                  ))}
                 </div>
                 <textarea
                   value={notes}
@@ -475,25 +511,45 @@ export function QuoteDrawer({
           <div className="border-t border-marble-line bg-alabaster px-6 py-4">
             <div className="flex items-baseline justify-between">
               <span className="text-xs font-medium text-stone-ink">
-                {ivaPercent > 0
-                  ? `Total estimado (IVA ${formatIvaRate(ivaPercent)} incl.)`
-                  : 'Total estimado (sin IVA)'}
+                Total estimado
               </span>
               <span className="text-xl font-semibold tabular-nums text-obsidian">
                 {formatGs(subtotal)}
               </span>
             </div>
-            {ivaPercent > 0 && (
-              <p className="mt-0.5 text-right text-[11px] tabular-nums text-stone-muted">
-                IVA {formatIvaRate(ivaPercent)} incl.: {formatGs(ivaAmount)}
-              </p>
-            )}
 
             <div className="mt-3 flex flex-col gap-2">
               <a
                 href={buildWhatsAppLink(quoteMessage)}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => {
+                  const snapshotItems = [...items];
+                  const snapshotCustomer = { ...customerPayload };
+                  const snapshotTier = priceTier;
+                  const snapshotIva = ivaPercent;
+
+                  void submitOrderRequest({
+                    items: snapshotItems,
+                    priceTier: snapshotTier,
+                    ivaPercent: snapshotIva,
+                    customer: snapshotCustomer,
+                  })
+                    .then(({ orderNumber }) => {
+                      setOrderSentNotice(
+                        `Tu pedido quedó registrado (${orderNumber}) y el presupuesto se vació para un nuevo pedido.`
+                      );
+                    })
+                    .catch(() => {
+                      // Non-blocking: WhatsApp still opens even if offline
+                    });
+
+                  window.setTimeout(() => {
+                    handleResetQuoteAndForm(
+                      'El presupuesto y los datos se vaciaron para cargar un nuevo pedido.'
+                    );
+                  }, 180);
+                }}
                 className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-obsidian px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-bronze"
               >
                 <MessageCircle className="h-4 w-4" />
@@ -544,7 +600,7 @@ export function QuoteDrawer({
                 </button>
                 <button
                   type="button"
-                  onClick={onClearAll}
+                  onClick={() => handleResetQuoteAndForm(null)}
                   className="inline-flex min-h-[38px] items-center justify-center rounded-md px-3 py-1.5 text-xs font-medium text-stone-muted transition-colors hover:text-red-700"
                 >
                   Vaciar

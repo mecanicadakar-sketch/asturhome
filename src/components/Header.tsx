@@ -4,6 +4,7 @@ import { BRAND_INFO } from '../data/catalog';
 
 interface HeaderProps {
   quoteCount: number;
+  pendingOrdersCount?: number;
   onOpenQuote: () => void;
   onOpenAdmin: () => void;
 }
@@ -16,7 +17,12 @@ const NAV_LINKS = [
   { href: '#contacto', id: 'contacto', label: 'Contacto' },
 ];
 
-export function Header({ quoteCount, onOpenQuote, onOpenAdmin }: HeaderProps) {
+export function Header({
+  quoteCount,
+  pendingOrdersCount = 0,
+  onOpenQuote,
+  onOpenAdmin,
+}: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('');
 
@@ -88,9 +94,14 @@ export function Header({ quoteCount, onOpenQuote, onOpenAdmin }: HeaderProps) {
             <button
               type="button"
               onClick={onOpenAdmin}
-              className="relative text-sm font-medium text-bronze transition-colors hover:text-obsidian after:absolute after:-bottom-1 after:left-0 after:h-px after:w-0 after:bg-bronze after:transition-all after:duration-200 hover:after:w-full whitespace-nowrap shrink-0"
+              className="relative inline-flex items-center gap-1.5 text-sm font-medium text-bronze transition-colors hover:text-obsidian after:absolute after:-bottom-1 after:left-0 after:h-px after:w-0 after:bg-bronze after:transition-all after:duration-200 hover:after:w-full whitespace-nowrap shrink-0"
             >
-              Admin
+              <span>Admin</span>
+              {pendingOrdersCount > 0 && (
+                <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-bronze px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums text-white">
+                  {pendingOrdersCount}
+                </span>
+              )}
             </button>
           </nav>
 
@@ -167,9 +178,14 @@ export function Header({ quoteCount, onOpenQuote, onOpenAdmin }: HeaderProps) {
                   setMobileOpen(false);
                   onOpenAdmin();
                 }}
-                className="py-3 text-left text-sm font-semibold text-bronze transition-colors hover:text-obsidian"
+                className="flex items-center justify-between py-3 text-left text-sm font-semibold text-bronze transition-colors hover:text-obsidian"
               >
-                Panel administrador
+                <span>Panel administrador</span>
+                {pendingOrdersCount > 0 && (
+                  <span className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-bronze px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums text-white">
+                    {pendingOrdersCount}
+                  </span>
+                )}
               </button>
             </div>
           </nav>

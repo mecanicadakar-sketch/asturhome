@@ -1,11 +1,12 @@
 import { jsPDF } from 'jspdf';
 import { BRAND_INFO, PriceTier } from '../data/catalog';
 import {
+  DELIVERY_TYPE_LABELS,
+  DeliveryType,
   QuoteItem,
   formatGs,
   formatIvaRate,
   getItemUnitPrice,
-  getIvaBreakdown,
 } from './format';
 
 export interface QuoteCustomerInfo {
@@ -14,7 +15,7 @@ export interface QuoteCustomerInfo {
   rucOrCi?: string;
   phone?: string;
   city: string;
-  deliveryType: 'retiro' | 'envio';
+  deliveryType: DeliveryType;
   notes: string;
 }
 
@@ -202,9 +203,7 @@ export async function generateQuotePdf(
     Boolean(customer.phone?.trim());
 
   const deliveryLabel =
-    customer.deliveryType === 'envio'
-      ? 'Envío al interior / domicilio'
-      : 'Retiro en Asunción';
+    DELIVERY_TYPE_LABELS[customer.deliveryType] || DELIVERY_TYPE_LABELS.retiro;
 
   const noteLines = customer.notes.trim()
     ? doc.splitTextToSize(`Notas: ${customer.notes.trim()}`, contentWidth - 10)
@@ -361,8 +360,7 @@ export async function generateQuotePdf(
   const totalBoxW = 92;
   const totalBoxX = pageWidth - marginX - totalBoxW;
 
-  const { ivaAmount } = getIvaBreakdown(grandTotal, ivaPercent);
-  const totalBoxHeight = ivaPercent > 0 ? 22 : 18;
+  const totalBoxHeight = 18;
 
   doc.setFillColor(...COLORS.bronzeSoft);
   doc.setDrawColor(...COLORS.bronze);
@@ -372,31 +370,13 @@ export async function generateQuotePdf(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.2);
   doc.setTextColor(...COLORS.stoneInk);
-  doc.text(
-    ivaPercent > 0
-      ? `TOTAL ESTIMADO (IVA ${formatIvaRate(ivaPercent)} incl.)`
-      : 'TOTAL ESTIMADO (sin IVA)',
-    totalBoxX + 5,
-    cursorY + 6.2
-  );
+  doc.text('TOTAL ESTIMADO', totalBoxX + 5, cursorY + 6.2);
 
   doc.setFontSize(14);
   doc.setTextColor(...COLORS.obsidian);
   doc.text(formatGs(grandTotal), totalBoxX + totalBoxW - 5, cursorY + 13.5, {
     align: 'right',
   });
-
-  if (ivaPercent > 0) {
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    doc.setTextColor(...COLORS.stoneMuted);
-    doc.text(
-      `Liquidación IVA ${formatIvaRate(ivaPercent)} incluido: ${formatGs(ivaAmount)}`,
-      totalBoxX + totalBoxW - 5,
-      cursorY + 18.8,
-      { align: 'right' }
-    );
-  }
 
   // Item count & validity note on the left of total box
   doc.setFont('helvetica', 'normal');

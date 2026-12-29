@@ -386,6 +386,124 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // ——— Orders / Quote Requests Helpers (Public Create Drop-Box, Admin-Only Read/Manage) ———
+    function isValidOrderStatus(s) {
+      return s in ['nuevo', 'contactado', 'confirmado', 'cancelado'];
+    }
+
+    function isValidDeliveryType(d) {
+      return d in ['retiro', 'retiro-sucursal', 'domicilio', 'envio'];
+    }
+
+    function allowedOrderKeys() {
+      return [
+        'id',
+        'orderNumber',
+        'status',
+        'priceTier',
+        'deliveryType',
+        'clientCode',
+        'customerName',
+        'rucOrCi',
+        'phone',
+        'city',
+        'notes',
+        'itemsSummary',
+        'items',
+        'subtotal',
+        'ivaPercent',
+        'total',
+        'linkedClientId',
+        'linkedPurchaseId',
+        'updatedBy',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function requiredOrderKeys() {
+      return [
+        'id',
+        'orderNumber',
+        'status',
+        'priceTier',
+        'deliveryType',
+        'itemsSummary',
+        'items',
+        'subtotal',
+        'ivaPercent',
+        'total',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function updatableOrderKeys() {
+      return [
+        'status',
+        'linkedClientId',
+        'linkedPurchaseId',
+        'notes',
+        'updatedBy',
+        'updatedAt'
+      ];
+    }
+
+    function isValidOrderCreate(data) {
+      return data.keys().hasAll(requiredOrderKeys())
+        && data.keys().hasOnly([
+          'id',
+          'orderNumber',
+          'status',
+          'priceTier',
+          'deliveryType',
+          'clientCode',
+          'customerName',
+          'rucOrCi',
+          'phone',
+          'city',
+          'notes',
+          'itemsSummary',
+          'items',
+          'subtotal',
+          'ivaPercent',
+          'total',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.orderNumber is string && data.orderNumber.size() >= 1 && data.orderNumber.size() <= 32
+        && data.status == 'nuevo'
+        && data.priceTier in ['publico', 'distribuidor']
+        && isValidDeliveryType(data.deliveryType)
+        && isValidOptionalString(data, 'clientCode', 40)
+        && isValidOptionalString(data, 'customerName', 120)
+        && isValidOptionalString(data, 'rucOrCi', 40)
+        && isValidOptionalString(data, 'phone', 40)
+        && isValidOptionalString(data, 'city', 120)
+        && isValidOptionalString(data, 'notes', 500)
+        && data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 400
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 30
+        && isValidPurchaseItem(data.items[0])
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 500000000
+        && data.ivaPercent is number && data.ivaPercent >= 0 && data.ivaPercent <= 100
+        && data.total is number && data.total >= 0 && data.total <= 500000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderUpdate(data) {
+      return data.keys().hasAll(requiredOrderKeys())
+        && data.keys().hasOnly(allowedOrderKeys())
+        && isValidId(data.id)
+        && isValidOrderStatus(data.status)
+        && isValidOptionalString(data, 'linkedClientId', 80)
+        && isValidOptionalString(data, 'linkedPurchaseId', 80)
+        && isValidOptionalString(data, 'notes', 500)
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
     // ——— Public Catalog Collection (Admin-Only Writes & Hidden Item Protection) ———
     match /products/{productId} {
       // Public visitors can only read active catalog products; verified admins can read all
@@ -469,6 +587,30 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(updatablePurchaseKeys());
 
       allow delete: if isVerifiedAdmin() && isValidId(purchaseId);
+    }
+
+    // ——— Solicited Orders / Quote Requests (Public Create Only, Admin-Only Read & Manage) ———
+    match /orders/{orderId} {
+      allow get: if isVerifiedAdmin() && isValidId(orderId);
+      allow list: if isVerifiedAdmin();
+
+      // Visitors can submit a new order/quote request; never read or modify existing orders
+      allow create: if isValidId(orderId)
+        && isValidOrderCreate(incoming())
+        && incoming().id == orderId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedAdmin()
+        && isValidId(orderId)
+        && isValidOrderUpdate(incoming())
+        && incoming().id == existing().id
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(updatableOrderKeys());
+
+      allow delete: if isVerifiedAdmin() && isValidId(orderId);
     }
   }
 }

@@ -403,6 +403,132 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Pedido o solicitud de presupuesto enviada desde la tienda pública y gestionada exclusivamente por administradores",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identificador único del pedido"
+        },
+        "orderNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Código legible del pedido (ej. PED-261229-4821)"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["nuevo", "contactado", "confirmado", "cancelado"],
+          "description": "Estado de seguimiento del pedido"
+        },
+        "priceTier": {
+          "type": "string",
+          "enum": ["publico", "distribuidor"],
+          "description": "Lista de precios solicitada"
+        },
+        "deliveryType": {
+          "type": "string",
+          "enum": ["retiro", "retiro-sucursal", "domicilio", "envio"],
+          "description": "Modalidad de retiro o envío elegida"
+        },
+        "clientCode": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Código de cliente opcional ingresado en el presupuesto"
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nombre o empresa ingresado por el cliente"
+        },
+        "rucOrCi": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "RUC o CI opcional"
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Teléfono o WhatsApp opcional"
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Ciudad, barrio o departamento opcional"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Observaciones o consultas del cliente"
+        },
+        "itemsSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Resumen legible de productos solicitados"
+        },
+        "items": {
+          "type": "array",
+          "description": "Detalle de productos solicitados (1 a 30)"
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Subtotal estimado en guaraníes"
+        },
+        "ivaPercent": {
+          "type": "number",
+          "description": "Porcentaje de IVA vigente al momento del pedido"
+        },
+        "total": {
+          "type": "number",
+          "description": "Total estimado en guaraníes"
+        },
+        "linkedClientId": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "ID del cliente en /clients cuando el pedido se confirma como compra"
+        },
+        "linkedPurchaseId": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "ID de la compra creada en /purchases"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID del administrador que actualizó el pedido"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de creación en servidor"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de última actualización en servidor"
+        }
+      },
+      "required": [
+        "id",
+        "orderNumber",
+        "status",
+        "priceTier",
+        "deliveryType",
+        "itemsSummary",
+        "items",
+        "subtotal",
+        "ivaPercent",
+        "total",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -429,6 +555,12 @@
         "$ref": "#/entities/Purchase"
       },
       "description": "Historial privado de compras vinculado a /clients accesible exclusivamente por administradores verificados"
+    },
+    "/orders/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/Order"
+      },
+      "description": "Pedidos y presupuestos solicitados: creación pública validada (drop-box) y lectura/gestión exclusiva de administradores verificados"
     }
   }
 }
