@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "AsturHome — Pisos y Paneles",
+  "short_name": "AsturHome",
+  "description": "Catálogo oficial de AsturHome en Asunción, Paraguay: pisos SPC, autoadhesivos, paneles WPC ripado, placas PVC mármol y terminaciones.",
+  "lang": "es-PY",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#181715",
+  "background_color": "#F8F7F4",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

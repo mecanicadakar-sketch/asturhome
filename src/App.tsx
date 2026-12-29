@@ -28,11 +28,34 @@ import { QuoteItem, buildWhatsAppLink } from './utils/format';
 
 const STORAGE_QUOTE_KEY = 'asturhome_quote_v1';
 const STORAGE_TIER_KEY = 'asturhome_tier_v1';
+const SESSION_ADMIN_KEY = 'asturhome_in_admin_v1';
+
+function isStandaloneLaunch(): boolean {
+  if (typeof window === 'undefined') return false;
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  return (
+    window.matchMedia?.('(display-mode: standalone)').matches === true ||
+    nav.standalone === true
+  );
+}
 
 function StorefrontApp() {
-  const [view, setView] = useState<'store' | 'admin'>(() =>
-    window.location.hash === '#admin' ? 'admin' : 'store'
-  );
+  const [view, setView] = useState<'store' | 'admin'>(() => {
+    if (window.location.hash !== '#admin') return 'store';
+    // Prevent installed home-screen shortcuts saved on #admin from bypassing the storefront
+    if (isStandaloneLaunch()) {
+      try {
+        if (sessionStorage.getItem(SESSION_ADMIN_KEY) === '1') {
+          return 'admin';
+        }
+      } catch {
+        // Fall through to storefront
+      }
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      return 'store';
+    }
+    return 'admin';
+  });
 
   const [catalogProducts, setCatalogProducts] = useState<Product[]>(DEFAULT_PRODUCTS);
   const [ivaPercent, setIvaPercent] = useState<number>(DEFAULT_IVA_PERCENT);
@@ -135,12 +158,22 @@ function StorefrontApp() {
   };
 
   const handleOpenAdmin = () => {
+    try {
+      sessionStorage.setItem(SESSION_ADMIN_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
     window.location.hash = 'admin';
     setView('admin');
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleBackToStore = () => {
+    try {
+      sessionStorage.removeItem(SESSION_ADMIN_KEY);
+    } catch {
+      // Ignore storage errors
+    }
     if (window.location.hash === '#admin') {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
