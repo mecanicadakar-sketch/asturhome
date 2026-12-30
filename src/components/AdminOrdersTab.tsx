@@ -282,7 +282,7 @@ export function AdminOrdersTab({
                     {order.linkedPurchaseId && (
                       <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        <span>Registrado en compras</span>
+                        <span>Venta concretada</span>
                       </p>
                     )}
                   </div>
@@ -374,7 +374,7 @@ export function AdminOrdersTab({
                         className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-bronze bg-bronze-soft px-3 text-xs font-semibold text-obsidian transition-colors hover:bg-bronze hover:text-white disabled:opacity-50"
                       >
                         <ShoppingBag className="h-3.5 w-3.5" />
-                        <span>Registrar como compra</span>
+                        <span>Registrar como venta</span>
                       </button>
                     )}
 
@@ -554,13 +554,13 @@ function ConvertOrderToPurchaseModal({
       });
 
       await onConverted(
-        `Pedido ${order.orderNumber} registrado como compra de ${targetClient.code} — ${targetClient.name}.`
+        `Venta concretada: ${order.orderNumber} registrada para ${targetClient.code} — ${targetClient.name}.`
       );
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'No se pudo registrar la compra en la agenda.'
+          : 'No se pudo registrar la venta en la agenda.'
       );
     } finally {
       setSaving(false);
@@ -581,7 +581,7 @@ function ConvertOrderToPurchaseModal({
         <div className="flex items-center justify-between border-b border-marble-line px-5 py-4">
           <div>
             <h3 className="text-sm font-semibold text-obsidian">
-              Registrar pedido como compra
+              Concretar venta
             </h3>
             <p className="text-xs text-stone-muted">
               {order.orderNumber} · {formatGs(order.total)}
@@ -629,7 +629,7 @@ function ConvertOrderToPurchaseModal({
           {mode === 'existing' ? (
             <div>
               <label className="block text-xs font-medium text-stone-muted">
-                Asociar compra al cliente
+                Asociar venta al cliente
               </label>
               <select
                 value={selectedClientId}
@@ -741,7 +741,7 @@ function ConvertOrderToPurchaseModal({
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md bg-obsidian px-4 text-xs font-semibold text-white hover:bg-bronze disabled:opacity-60"
             >
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              <span>Confirmar compra</span>
+              <span>Confirmar venta</span>
             </button>
           </div>
         </div>

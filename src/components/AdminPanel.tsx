@@ -510,7 +510,7 @@ export function AdminPanel({
               Panel de administración
             </h1>
             <p className="mt-1 text-sm text-stone-ink">
-              Gestioná el catálogo público, el IVA vigente y la agenda privada de clientes y compras.
+              Gestioná el catálogo público, el IVA vigente y la agenda privada de clientes y ventas.
             </p>
           </div>
 
@@ -621,7 +621,7 @@ export function AdminPanel({
             }`}
           >
             <ReceiptText className="h-4 w-4" />
-            <span>Registro de compras</span>
+            <span>Registro de ventas</span>
             <span className="text-xs font-normal tabular-nums text-stone-muted">
               ({purchases.length})
             </span>

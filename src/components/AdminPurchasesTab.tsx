@@ -210,7 +210,7 @@ export function AdminPurchasesTab({
       return;
     }
     if (items.length === 0) {
-      onError('Agregá al menos un producto a la compra antes de registrar.');
+      onError('Agregá al menos un producto a la venta antes de registrar.');
       return;
     }
 
@@ -244,11 +244,11 @@ export function AdminPurchasesTab({
       await onPurchasesChanged();
       onNotice(
         deductedCount > 0
-          ? `Compra registrada para ${created.clientCode} — ${created.clientName} (${formatGs(created.total)}). Stock actualizado en ${deductedCount} ${deductedCount === 1 ? 'producto' : 'productos'}.`
-          : `Compra registrada para ${created.clientCode} — ${created.clientName} (${formatGs(created.total)}).`
+          ? `Venta registrada para ${created.clientCode} — ${created.clientName} (${formatGs(created.total)}). Stock actualizado en ${deductedCount} ${deductedCount === 1 ? 'producto' : 'productos'}.`
+          : `Venta registrada para ${created.clientCode} — ${created.clientName} (${formatGs(created.total)}).`
       );
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'No se pudo registrar la compra.');
+      onError(err instanceof Error ? err.message : 'No se pudo registrar la venta.');
     } finally {
       setSaving(false);
     }
@@ -260,10 +260,10 @@ export function AdminPurchasesTab({
     try {
       await deletePurchaseFromFirestore(confirmDelete.id);
       await onPurchasesChanged();
-      onNotice('Registro de compra eliminado.');
+      onNotice('Registro de venta eliminado.');
       setConfirmDelete(null);
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'No se pudo eliminar la compra.');
+      onError(err instanceof Error ? err.message : 'No se pudo eliminar la venta.');
     } finally {
       setBusyId(null);
     }
@@ -286,7 +286,7 @@ export function AdminPurchasesTab({
       {/* Compact KPI summary */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-lg border border-marble-line bg-white p-4">
-          <p className="text-xs text-stone-muted">Compras registradas</p>
+          <p className="text-xs text-stone-muted">Ventas registradas</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums text-obsidian">
             {purchases.length}
           </p>
@@ -312,7 +312,7 @@ export function AdminPurchasesTab({
       >
         <div className="flex flex-col justify-between gap-2 border-b border-marble-line pb-4 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-lg font-semibold text-obsidian">Registrar compra por código</h2>
+            <h2 className="text-lg font-semibold text-obsidian">Registrar venta por código</h2>
             <p className="text-xs text-stone-muted">
               Escribí el código de un cliente agendado (ej. CLI-001) y cargá los productos vendidos.
             </p>
@@ -592,7 +592,7 @@ export function AdminPurchasesTab({
         <div className="mt-5 flex flex-col justify-between gap-4 border-t border-marble-line pt-4 sm:flex-row sm:items-center">
           <div>
             <p className="text-xs text-stone-muted">
-              Total de la compra{' '}
+              Total de la venta{' '}
               {ivaPercent > 0 ? `(IVA ${formatIvaRate(ivaPercent)} incl.)` : '(sin IVA)'}
             </p>
             <p className="text-2xl font-semibold tabular-nums text-obsidian">
@@ -611,7 +611,7 @@ export function AdminPurchasesTab({
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-obsidian px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-bronze disabled:opacity-50"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            <span>Registrar compra</span>
+            <span>Registrar venta</span>
           </button>
         </div>
       </form>
@@ -620,7 +620,7 @@ export function AdminPurchasesTab({
       <div className="overflow-hidden rounded-xl border border-marble-line bg-white">
         <div className="flex flex-col gap-3 border-b border-marble-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-obsidian">Historial privado de compras</h3>
+            <h3 className="text-sm font-semibold text-obsidian">Historial privado de ventas</h3>
             <p className="text-xs text-stone-muted">
               Todas las operaciones vinculadas a clientes agendados.
             </p>
@@ -645,10 +645,10 @@ export function AdminPurchasesTab({
           <div className="px-6 py-12 text-center">
             <ReceiptText className="mx-auto h-9 w-9 text-stone-muted" />
             <p className="mt-2 text-sm font-semibold text-obsidian">
-              Aún no hay compras registradas
+              Aún no hay ventas registradas
             </p>
             <p className="mt-1 text-xs text-stone-muted">
-              Usá el formulario de arriba para cargar la primera compra con un código de cliente.
+              Usá el formulario de arriba para cargar la primera venta con un código de cliente.
             </p>
           </div>
         ) : (
@@ -702,7 +702,7 @@ export function AdminPurchasesTab({
                         <button
                           type="button"
                           onClick={() => setConfirmDelete(p)}
-                          aria-label="Eliminar compra"
+                          aria-label="Eliminar venta"
                           className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-marble-line bg-white text-stone-muted hover:border-red-300 hover:text-red-700"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -728,9 +728,9 @@ export function AdminPurchasesTab({
             className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-base font-semibold text-obsidian">Eliminar compra</h3>
+            <h3 className="text-base font-semibold text-obsidian">Eliminar venta</h3>
             <p className="mt-2 text-sm text-stone-ink">
-              ¿Querés eliminar el registro de compra de{' '}
+              ¿Querés eliminar el registro de venta de{' '}
               <span className="font-semibold text-obsidian">{confirmDelete.clientCode}</span> por{' '}
               <span className="font-semibold tabular-nums text-obsidian">
                 {formatGs(confirmDelete.total)}

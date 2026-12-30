@@ -246,7 +246,7 @@ export function AdminClientsTab({
                               className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-bronze/40 bg-bronze-soft px-2.5 py-1 text-xs font-semibold text-obsidian transition-colors hover:bg-bronze hover:text-white"
                             >
                               <ShoppingBag className="h-3.5 w-3.5" />
-                              <span>Compra</span>
+                              <span>Venta</span>
                             </button>
                             <button
                               type="button"
