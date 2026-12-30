@@ -7,6 +7,7 @@ import { ScrollToTopButton } from './ScrollToTopButton';
 interface CalculatorSectionProps {
   products: Product[];
   priceTier: PriceTier;
+  onPriceTierChange: (tier: PriceTier) => void;
   onAddToQuote: (product: Product, quantity: number) => void;
 }
 
@@ -65,6 +66,7 @@ const CALC_OPTIONS: {
 export function CalculatorSection({
   products,
   priceTier,
+  onPriceTierChange,
   onAddToQuote,
 }: CalculatorSectionProps) {
   const [category, setCategory] = useState<CalcCategory>('pisos-spc');
@@ -257,14 +259,53 @@ export function CalculatorSection({
   return (
     <section id="calculadora" className="border-b border-marble-line bg-white py-16 lg:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
-          <p className="text-xs font-medium text-stone-muted">Herramienta de presupuesto</p>
-          <h2 className="title-float mt-1.5 font-display text-3xl font-semibold tracking-tight text-obsidian sm:text-4xl">
-            Calculadora de materiales
-          </h2>
-          <p className="mt-2 text-sm text-stone-ink">
-            Estimá cuántas piezas, tiras o m² necesitás según las medidas reales de nuestro catálogo y sumalo directo a tu presupuesto.
-          </p>
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div className="max-w-2xl">
+            <p className="text-xs font-medium text-stone-muted">Herramienta de presupuesto</p>
+            <h2 className="title-float mt-1.5 font-display text-3xl font-semibold tracking-tight text-obsidian sm:text-4xl">
+              Calculadora de materiales
+            </h2>
+            <p className="mt-2 text-sm text-stone-ink">
+              Estimá cuántas piezas, tiras o m² necesitás según las medidas reales de nuestro catálogo y sumalo directo a tu presupuesto.
+            </p>
+          </div>
+
+          <div className="flex w-full flex-col gap-1.5 sm:w-auto sm:items-end">
+            <span className="text-xs font-medium text-stone-muted">Calcular precios para</span>
+            <div
+              role="group"
+              aria-label="Seleccionar lista de precios en calculadora"
+              className="flex w-full rounded-lg border border-marble-line bg-alabaster p-1 sm:inline-flex sm:w-auto"
+            >
+              <button
+                type="button"
+                onClick={() => onPriceTierChange('publico')}
+                className={`min-h-[36px] flex-1 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap sm:flex-none sm:px-4 ${
+                  priceTier === 'publico'
+                    ? 'bg-obsidian text-white'
+                    : 'text-stone-ink hover:text-obsidian'
+                }`}
+              >
+                Público (Minorista)
+              </button>
+              <button
+                type="button"
+                onClick={() => onPriceTierChange('distribuidor')}
+                className={`min-h-[36px] flex-1 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap sm:flex-none sm:px-4 ${
+                  priceTier === 'distribuidor'
+                    ? 'bg-bronze text-white'
+                    : 'text-stone-ink hover:text-obsidian'
+                }`}
+              >
+                Distribuidor (Mayorista)
+              </button>
+            </div>
+            {priceTier === 'distribuidor' && (
+              <p className="text-[11px] font-medium text-bronze-dark">
+                Compra mínima distribuidor: 10 cajas.
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="mt-10 grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
@@ -510,7 +551,7 @@ export function CalculatorSection({
 
             <div className="mt-8 border-t border-white/15 pt-5">
               <div className="flex items-baseline justify-between">
-                <span className="text-xs text-white/70">Total estimado con IVA</span>
+                <span className="text-xs text-white/70">Total estimado</span>
                 <span className="text-2xl font-semibold tabular-nums text-white">
                   {formatGs(calculation.estimatedTotal)}
                 </span>

@@ -340,6 +340,7 @@ function StorefrontApp() {
         <CalculatorSection
           products={catalogProducts}
           priceTier={priceTier}
+          onPriceTierChange={setPriceTier}
           onAddToQuote={(product, qty) => handleAddToQuote(product, qty)}
         />
 
