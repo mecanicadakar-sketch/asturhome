@@ -223,8 +223,8 @@ export function ProductDetailModal({
                         onClick={() => onSwitchProduct(sib)}
                         className={`inline-flex min-h-[38px] items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
                           selected
-                            ? 'border-obsidian bg-obsidian text-white'
-                            : 'border-marble-line bg-white text-obsidian hover:border-obsidian/40'
+                            ? 'border-bronze bg-bronze text-white'
+                            : 'border-marble-line bg-white text-obsidian hover:border-bronze/50'
                         }`}
                       >
                         <span
@@ -252,8 +252,8 @@ export function ProductDetailModal({
                       onClick={() => setSelectedVariantIdx(idx)}
                       className={`flex min-h-[48px] items-center justify-between rounded-md border px-3.5 py-2 text-left transition-colors ${
                         idx === selectedVariantIdx
-                          ? 'border-obsidian bg-obsidian text-white'
-                          : 'border-marble-line bg-white text-obsidian hover:border-obsidian/40'
+                          ? 'border-bronze bg-bronze text-white'
+                          : 'border-marble-line bg-white text-obsidian hover:border-bronze/50'
                       }`}
                     >
                       <span className="text-xs font-semibold">{v.label}</span>

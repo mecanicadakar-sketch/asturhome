@@ -486,8 +486,8 @@ export function QuoteDrawer({
                       onClick={() => setDeliveryType(option)}
                       className={`min-h-[38px] rounded-md border px-2 py-1.5 text-xs font-medium transition-colors ${
                         deliveryType === option
-                          ? 'border-obsidian bg-obsidian text-white'
-                          : 'border-marble-line text-stone-ink hover:border-obsidian/40'
+                          ? 'border-bronze bg-bronze text-white'
+                          : 'border-marble-line text-stone-ink hover:border-bronze/50'
                       }`}
                     >
                       {DELIVERY_TYPE_LABELS[option]}

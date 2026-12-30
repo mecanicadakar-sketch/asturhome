@@ -324,8 +324,8 @@ export function CalculatorSection({
                       onClick={() => handleCategoryChange(opt.id)}
                       className={`min-h-[38px] rounded-md border px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                         category === opt.id
-                          ? 'border-obsidian bg-obsidian text-white'
-                          : 'border-marble-line bg-white text-stone-ink hover:border-obsidian/30 hover:text-obsidian'
+                          ? 'border-bronze bg-bronze text-white'
+                          : 'border-marble-line bg-white text-stone-ink hover:border-bronze/50 hover:text-obsidian'
                       }`}
                     >
                       {opt.label}
@@ -434,7 +434,7 @@ export function CalculatorSection({
                       onClick={() => setWastePct(pct)}
                       className={`min-h-[34px] rounded px-4 py-1 text-xs font-semibold tabular-nums transition-colors ${
                         wastePct === pct
-                          ? 'bg-obsidian text-white'
+                          ? 'bg-bronze text-white'
                           : 'text-stone-ink hover:text-obsidian'
                       }`}
                     >

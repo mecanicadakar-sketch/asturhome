@@ -186,8 +186,8 @@ export function AdminOrdersTab({
                 onClick={() => setStatusFilter(f.id)}
                 className={`min-h-[34px] rounded-md border px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
                   active
-                    ? 'border-obsidian bg-obsidian text-white'
-                    : 'border-marble-line bg-alabaster text-stone-ink hover:border-obsidian/30 hover:text-obsidian'
+                    ? 'border-bronze bg-bronze text-white'
+                    : 'border-marble-line bg-alabaster text-stone-ink hover:border-bronze/50 hover:text-obsidian'
                 }`}
               >
                 {f.label}{' '}
@@ -343,8 +343,8 @@ export function AdminOrdersTab({
                           onClick={() => void handleStatusChange(order, st)}
                           className={`min-h-[32px] rounded-md border px-2.5 text-[11px] font-medium transition-colors disabled:opacity-50 ${
                             order.status === st
-                              ? 'border-obsidian bg-obsidian text-white'
-                              : 'border-marble-line bg-white text-stone-ink hover:border-obsidian/40 hover:text-obsidian'
+                              ? 'border-bronze bg-bronze text-white'
+                              : 'border-marble-line bg-white text-stone-ink hover:border-bronze/50 hover:text-obsidian'
                           }`}
                         >
                           {ORDER_STATUS_LABELS[st]}

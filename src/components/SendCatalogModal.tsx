@@ -309,7 +309,7 @@ export function SendCatalogModal({
                   onClick={() => setScope('filtered')}
                   className={`rounded-md border px-3 py-2 text-left text-xs transition-colors ${
                     scope === 'filtered'
-                      ? 'border-obsidian bg-obsidian text-white'
+                      ? 'border-bronze bg-bronze text-white'
                       : 'border-marble-line bg-white text-obsidian hover:border-bronze'
                   }`}
                 >
@@ -330,7 +330,7 @@ export function SendCatalogModal({
                   onClick={() => setScope('all')}
                   className={`rounded-md border px-3 py-2 text-left text-xs transition-colors ${
                     scope === 'all'
-                      ? 'border-obsidian bg-obsidian text-white'
+                      ? 'border-bronze bg-bronze text-white'
                       : 'border-marble-line bg-white text-obsidian hover:border-bronze'
                   }`}
                 >

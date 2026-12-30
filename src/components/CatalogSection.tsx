@@ -141,8 +141,8 @@ export function CatalogSection({
                   onClick={() => onCategoryChange(tab.id)}
                   className={`min-h-[38px] rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'bg-obsidian text-white'
-                      : 'bg-white text-stone-ink border border-marble-line hover:border-obsidian/30 hover:text-obsidian'
+                      ? 'bg-bronze text-white'
+                      : 'bg-white text-stone-ink border border-marble-line hover:border-bronze/50 hover:text-obsidian'
                   }`}
                 >
                   {tab.label}
