@@ -33,9 +33,9 @@ export function Hero({ onExploreCatalog, onOpenBook }: HeroProps) {
         <div className="overflow-hidden rounded-xl border border-marble-line bg-white">
           <img
             src={BRAND_INFO.bannerImage}
-            alt="AsturHome — Paneles ripados en madera y revestimiento de mármol blanco"
+            alt="AsturHome — Revestimiento y Accesorios"
             referrerPolicy="no-referrer"
-            className="h-auto max-h-[210px] w-full object-cover object-center sm:max-h-[260px] lg:max-h-[300px]"
+            className="block h-auto w-full object-contain"
           />
         </div>
       </div>

@@ -113,16 +113,18 @@ export async function generateCatalogPdf(
     const computedHeight = pageWidth / banner.aspectRatio;
     const drawHeight = Math.min(computedHeight, maxBannerHeight);
     const drawWidth = drawHeight * banner.aspectRatio;
+    let finalBannerHeight = drawHeight;
     if (drawWidth >= pageWidth) {
       const offsetX = (pageWidth - drawWidth) / 2;
       doc.addImage(banner.dataUrl, 'JPEG', offsetX, 0, drawWidth, drawHeight);
     } else {
+      finalBannerHeight = computedHeight;
       doc.addImage(banner.dataUrl, 'JPEG', 0, 0, pageWidth, computedHeight);
     }
-    cursorY = drawHeight + 8;
+    cursorY = finalBannerHeight + 8;
     doc.setDrawColor(...COLORS.bronze);
     doc.setLineWidth(0.7);
-    doc.line(0, drawHeight, pageWidth, drawHeight);
+    doc.line(0, finalBannerHeight, pageWidth, finalBannerHeight);
   } else {
     doc.setFillColor(...COLORS.obsidian);
     doc.rect(0, 0, pageWidth, 24, 'F');
