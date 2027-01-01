@@ -28,21 +28,20 @@ const VALUE_STRIP = [
 export function Hero({ onExploreCatalog, onOpenBook }: HeroProps) {
   return (
     <section id="inicio" className="border-b border-marble-line bg-alabaster">
-      {/* Horizontal compact brand banner at top of page (zero cropping) */}
+      {/* Full-width compact brand banner at top of page (seamless wide version on tablet/desktop, original on mobile) */}
       <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 sm:pt-5 lg:px-8">
-        <div className="relative flex w-full items-center justify-center overflow-hidden rounded-xl border border-marble-line bg-[#F5F2EC] sm:h-[215px] lg:h-[270px]">
-          <img
-            src={BRAND_INFO.bannerImage}
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            className="pointer-events-none absolute inset-0 hidden h-full w-full scale-110 object-cover object-center blur-2xl opacity-90 sm:block"
-          />
+        <div className="overflow-hidden rounded-xl border border-marble-line bg-[#F5F2EC]">
           <img
             src={BRAND_INFO.bannerImage}
             alt="AsturHome — Revestimiento y Accesorios"
             referrerPolicy="no-referrer"
-            className="relative z-10 block h-auto w-full object-contain sm:h-full sm:w-auto sm:max-w-full"
+            className="block h-auto w-full sm:hidden"
+          />
+          <img
+            src={BRAND_INFO.heroBannerImage}
+            alt="AsturHome — Revestimiento y Accesorios"
+            referrerPolicy="no-referrer"
+            className="hidden h-auto w-full sm:block"
           />
         </div>
       </div>

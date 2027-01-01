@@ -77,6 +77,7 @@ export const BRAND_INFO = {
   phoneDisplay: '+595 974 527280',
   whatsappNumber: '595974527280',
   bannerImage: '/assets/aistudio/BannerAsturHome_5075e57d.png',
+  heroBannerImage: '/assets/banner-asturhome-wide.jpg',
   catalogPdfUrl: '/assets/aistudio/Asturhome-catalogo_f6ed63b0.pdf',
 };
 
